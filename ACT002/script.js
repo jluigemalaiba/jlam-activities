@@ -127,7 +127,7 @@ const queenRoster = [
     name: "Marina Summers",
     image: "assets/Marina Summers.jpg",
     hometown: "Makati, Metro Manila",
-    placement: "Runner-up",
+    placement: "Runner-Up",
     entline: "Just like summer, this is my season."
   },
   {
@@ -224,7 +224,7 @@ const queenRoster = [
     name: "Arizona Brandy",
     image: "assets/Arizona Brandy.jpg",
     hometown: "Makati, Metro Manila",
-    placement: "Runner-up",
+    placement: "Runner-Up",
     entline: "Ito ang tunay na shot puno!"
   },
   {
@@ -321,7 +321,7 @@ const queenRoster = [
     name: "Khianna",
     image: "assets/Khianna.jpg",
     hometown: "Cagayan de Oro, Misamis Oriental",
-    placement: "Runner-up",
+    placement: "Runner-Up",
     entline: "What's up, mga gay? It's Khianna with a K..."
   },
   {
@@ -399,10 +399,58 @@ const queenRoster = [
   },
   {
     season: 4,
+    name: "Katana",
+    image: "assets/Katana.jpg",
+    hometown: "Santiago, Isabela",
+    placement: "Winner",
+    entline: "It's... your... kanto... mama."
+  },
+  {
+    season: 4,
+    name: "Maureen Biology",
+    image: "assets/Maureen Biology.jpg",
+    hometown: "Baguio, Benguet",
+    placement: "Runner-Up",
+    entline: "Bless."
+  },
+  {
+    season: 4,
+    name: "Manza",
+    image: "assets/Manza.jpg",
+    hometown: "Nabunturan, Davao de Oro",
+    placement: "3rd",
+    entline: "The long wait is over. (looks towards the queens) Ano? Sugdan na ag tubot! (fake scream)"
+  },
+  {
+    season: 4,
+    name: "Valeria",
+    image: "assets/Valeria.jpg",
+    hometown: "Manila, Metro Manila",
+    placement: "3rd",
+    entline: "Avisala... mga big cock!"
+  },
+  {
+    season: 4,
+    name: "Taylor Sheesh",
+    image: "assets/Taylor Sheesh.jpg",
+    hometown: "Antipolo, Rizal",
+    placement: "5th",
+    entline: "Talaga naman, talaga namang... trending na trending, at... pinipilahan!"
+  },
+  {
+    season: 4,
+    name: "Merckz",
+    image: "assets/Merckz.jpg",
+    hometown: "Antipolo, Rizal",
+    placement: "6th",
+    entline: "If you do not feel, breathe, and ooze cunt, do not come to this floor." 
+  },
+  {
+    season: 4,
     name: "Andy Crocker",
     image: "assets/Andy Crocker.jpg",
     hometown: "Caloocan, Metro Manila",
-    placement: "TBA",
+    placement: "7th",
     entline: "Avisala, mga Crock-lings! (bites salt and vinegar-flavored cracker) Mmm! May asim pa! Diyos ko..."
   },
   {
@@ -410,7 +458,7 @@ const queenRoster = [
     name: "Bhorj Gum",
     image: "assets/Bhorj Gum.jpg",
     hometown: "Bacolod, Negros Occidental",
-    placement: "TBA",
+    placement: "8th",
     entline: "When you walked out, I... walked in! (fake laugh)"
   },
   {
@@ -418,16 +466,8 @@ const queenRoster = [
     name: "Bombalicious Eklaver",
     image: "assets/Bombalicious Eklaver.jpg",
     hometown: "Washington D.C., USA",
-    placement: "TBA",
+    placement: "9th",
     entline: "Shhh... Pasabog, 'di ba?!"
-  },
-  {
-    season: 4,
-    name: "Dixxxy Decoy",
-    image: "assets/Dixxxy Decoy.jpg",
-    hometown: "Davao City, Davao del Sur",
-    placement: "11th",
-    entline: "Your Diva-wenya superstar has finally arrived! You're welcome."
   },
   {
     season: 4,
@@ -439,35 +479,11 @@ const queenRoster = [
   },
   {
     season: 4,
-    name: "Katana",
-    image: "assets/Katana.jpg",
-    hometown: "Santiago, Isabela",
-    placement: "TBA",
-    entline: "It's... your... kanto... mama."
-  },
-  {
-    season: 4,
-    name: "Manza",
-    image: "assets/Manza.jpg",
-    hometown: "Nabunturan, Davao de Oro",
-    placement: "TBA",
-    entline: "The long wait is over. (looks towards the queens) Ano? Sugdan na ag tubot! (fake scream)"
-  },
-  {
-    season: 4,
-    name: "Maureen Biology",
-    image: "assets/Maureen Biology.jpg",
-    hometown: "Baguio, Benguet",
-    placement: "TBA",
-    entline: "Bless."
-  },
-  {
-    season: 4,
-    name: "Merckz",
-    image: "assets/Merckz.jpg",
-    hometown: "Antipolo, Rizal",
-    placement: "TBA",
-    entline: "If you do not feel, breathe, and ooze cunt, do not come to this floor." 
+    name: "Dixxxy Decoy",
+    image: "assets/Dixxxy Decoy.jpg",
+    hometown: "Davao City, Davao del Sur",
+    placement: "11th",
+    entline: "Your Diva-wenya superstar has finally arrived! You're welcome."
   },
   {
     season: 4,
@@ -477,22 +493,6 @@ const queenRoster = [
     placement: "†Departured",
     note: "In loving memory",
     entline: "Meron ba kayong Misua?!"
-  },
-  {
-    season: 4,
-    name: "Taylor Sheesh",
-    image: "assets/Taylor Sheesh.jpg",
-    hometown: "Antipolo, Rizal",
-    placement: "TBA",
-    entline: "Talaga naman, talaga namang... trending na trending, at... pinipilahan!"
-  },
-  {
-    season: 4,
-    name: "Valeria",
-    image: "assets/Valeria.jpg",
-    hometown: "Manila, Metro Manila",
-    placement: "TBA",
-    entline: "Avisala... mga big cock!"
   },
   {
     season: "sr1",
@@ -507,7 +507,7 @@ const queenRoster = [
     name: "Viñas DeLuxe",
     image: "assets/Vinas Deluxe SR.jpg",
     hometown: "San Jose del Monte, Bulacan",
-    placement: "Runner-up",
+    placement: "Runner-Up",
     entline: "I'm back... la!"
   },
   {
