@@ -43,6 +43,7 @@ const iconPaths = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
   crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z",
+  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z",
   play: "M7 5l12 7-12 7V5z",
   pause: "M8 5v14M16 5v14",
   resume: "M3 11a9 9 0 1 1 2.7 6.4M3 4v7h7",
@@ -1321,6 +1322,7 @@ function startRace() {
   const close = () => {
     shell.disposeEntrance?.();
     shell.disposeLipSync?.();
+    shell.disposeAward?.();
     shell.disposeRelationships?.();
     document.removeEventListener("keydown", onKey);
     document.body.style.overflow = previousOverflow;

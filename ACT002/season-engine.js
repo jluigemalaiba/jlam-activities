@@ -510,15 +510,197 @@
     const last = s.episodes.filter(e => e.kind === 'competition').at(-1)?.challenge.id;
     return pick(s, eligible.filter(c => c.id !== last).length ? eligible.filter(c => c.id !== last) : eligible);
   }
+  const CHALLENGE_ASSIGNMENTS = {
+  "acting": [
+    "The Secret Heiress",
+    "The Scheming Aunt",
+    "The Missing Twin",
+    "The Family Lawyer",
+    "The Overdramatic Neighbor",
+    "The Disguised Tycoon",
+    "The Runaway Bride",
+    "The Loyal Housekeeper",
+    "The Ambitious Stepsister",
+    "The Jealous Best Friend",
+    "The Unexpected Witness",
+    "The Fortune Teller",
+    "The Secret Boyfriend",
+    "The Wedding Planner",
+    "The Investigating Reporter",
+    "The Forgotten Daughter",
+    "The Protective Grandmother",
+    "The Rival Actress",
+    "The Family Doctor",
+    "The Surprise Benefactor"
+  ],
+  "advert": [
+    "Sampaguita Setting Spray",
+    "Jeepney-Proof Lashes",
+    "Tindera Touch-Up Kit",
+    "Bongga Brow Balm",
+    "Perya Glitter Palette",
+    "Harana Lip Tint",
+    "Fiesta-Proof Foundation",
+    "Taho Glow Drops",
+    "Palengke Pocket Mirror",
+    "Pamaypay Blush",
+    "Merienda Makeup Sponge",
+    "Parol Highlighter",
+    "Videoke Volume Mascara",
+    "Sari-Sari Lip Gloss",
+    "Ukay-Ukay Brush Set",
+    "Marites Concealer",
+    "Santacruzan Sunscreen",
+    "Manila Midnight Eyeliner",
+    "Banig Beauty Bag",
+    "Birit Lip Liner"
+  ],
+  "design": [
+    "Woven-Paper Terno",
+    "Bottle-Cap Bolero",
+    "Banig Mermaid Gown",
+    "Sachet Fringe Dress",
+    "Paper-Parol Cape",
+    "Jeepney Chrome Corset",
+    "Sampaguita Shoulder Piece",
+    "Magazine-Pleat Gown",
+    "Rice-Sack Ball Gown",
+    "Bamboo-Fan Headpiece",
+    "Festival Bunting Mini",
+    "Recycled Denim Filipiniana",
+    "Sinamay Sculpted Dress",
+    "Tinsel Fiesta Coat",
+    "Packaging-Foil Jumpsuit",
+    "Ribbon-Weave Cocktail Dress",
+    "Plastic-Flower Opera Coat",
+    "Cardboard Terno Sleeves",
+    "Bottle-Label Ruffle Skirt",
+    "Scrap-Fabric Train"
+  ],
+  "makeover": [
+    "House of Sampaguita",
+    "The Harana Sisters",
+    "House of Perlas",
+    "The Manila Muses",
+    "The Parol Family",
+    "House of Birit",
+    "The Terno Twins",
+    "The Fiesta Sisters",
+    "House of Sinta",
+    "The Kanto Queens",
+    "House of Sinag",
+    "The Maynila Dolls",
+    "The Banig Beauties",
+    "House of Tala",
+    "The Bayani Sisters",
+    "The Sampaloc Sweethearts",
+    "The Divisoria Divas",
+    "House of Mutya",
+    "The Dalisay Dolls",
+    "The Sari-Sari Sisters"
+  ],
+  "dance": [
+    "Fiesta Opening Number",
+    "Manila Disco Break",
+    "Jeepney Stop-and-Go",
+    "Perya Dance Break",
+    "Barangay Street Party",
+    "OPM Concert Encore",
+    "Festival Fan Formation",
+    "Afterparty Floorwork",
+    "Terno-Inspired Armwork",
+    "Videoke Backup Dancer",
+    "Merienda Dance Break",
+    "Birit Power Ballad",
+    "Sampaguita Slow Groove",
+    "Midnight Club Routine",
+    "Santacruzan Procession",
+    "Palengke Hustle",
+    "Sunset Beach Routine",
+    "Pop-Star Dance Practice",
+    "Neon Kanto Footwork",
+    "Grand Finale Eight-Count"
+  ],
+  "talent": [
+    "Live Vocals",
+    "Comedy Magic",
+    "Spoken-Word Poetry",
+    "Fan Dance",
+    "Drum Performance",
+    "Quick-Change Act",
+    "Stand-Up Comedy",
+    "Dance Medley",
+    "Puppet Comedy",
+    "Piano and Vocals",
+    "Original Rap",
+    "Drag Aerobics",
+    "Fashion Reveal",
+    "Character Monologue",
+    "Percussion with Props",
+    "Acrobatic Dance",
+    "Comedy Cooking Demo",
+    "Ukulele Serenade",
+    "Theatrical Lip Sync",
+    "Ballroom Showcase"
+  ],
+  "improv": [
+    "Barangay Advice Hotline",
+    "Missing Crown News Report",
+    "Palengke Shopping Channel",
+    "Late-Night Videoke Host",
+    "Fiesta Talent Interview",
+    "Teleserye Reunion Special",
+    "Sari-Sari Store Debate",
+    "Showbiz Press Conference",
+    "Traffic Report from EDSA",
+    "Beauty-Parlor Confessions",
+    "Morning Merienda Show",
+    "Pageant Backstage Interview",
+    "Perya Prize Announcement",
+    "Wedding Reception Host",
+    "Celebrity Cooking Segment",
+    "Midnight Dedication Hour",
+    "Ukay-Ukay Fashion Report",
+    "Neighborhood Talent Search",
+    "Commuter Complaint Hotline",
+    "The Surprise Guest Interview"
+  ],
+  "roast": [
+    "The Opening Monologue",
+    "The Fashion Files",
+    "The Pageant Receipts",
+    "The Backstage Stories",
+    "The Crown Inspection",
+    "The Wig Department",
+    "The Reunion Report",
+    "The Roast Toast",
+    "The Entrance-Line Review",
+    "The Judge's Chair",
+    "The Lip-Sync Commentary",
+    "The Runway Recap",
+    "The Talent Show Report",
+    "The Workroom Minutes",
+    "The Elimination Diary",
+    "The Makeup Audit",
+    "The Rehearsal Report",
+    "The Sash Inspection",
+    "The Afterparty Speech",
+    "The Closing Roast"
+  ],
+  "lalaparuza": [
+    "Lip Sync Survival Bracket"
+  ]
+};
   function casting(s, challenge, ids, title) {
-    if (challenge.id === 'snatch') return shuffle(s, CELEBRITIES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role, note: pick(s, ['Quick-witted answers keep the character alive.', 'Leans into a larger-than-life voice and improvised reactions.', 'Finds the joke in an unexpected answer.']) }));
-    if (challenge.id === 'roast') return ids.map(id => ({ id, role: 'Roasting the imaginary Glam Council', note: pick(s, ['Councilor Glitter has been serving looks since dial-up. Unfortunately, the outfit is still loading.', 'The council promised a bigger budget for drag. They spent it all on one ring light.', 'Mayor Sparkle has a five-step plan for glamour. Step one: find the other four steps.', 'Our imaginary guest judge is so committed to suspense, even the zipper is on a cliffhanger.', 'The Glam Council called this a black-tie event. Their tie is the only thing with a clean finish.', 'Madam Chairwoman brought receipts. Unfortunately, they are all from the wig repair shop.']) }));
-    if (challenge.id === 'rusical') return shuffle(s, ROLES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role, note: 'An original role in this fictional Rusical.' }));
+    if (challenge.id === 'snatch') return shuffle(s, CELEBRITIES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role }));
+
+    if (challenge.id === 'rusical') return shuffle(s, ROLES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role }));
     if (challenge.id === 'girlgroup') {
       const order = shuffle(s, ids), cut = Math.ceil(ids.length / 2), teams = girlGroupTeams(title);
       return order.map((id, i) => ({ id, role: teams[i < cut ? 0 : 1] }));
     }
-    return ids.map(id => ({ id, role: challenge.id === 'advert' ? pick(s, ['Confidence in a Can', 'Wig Insurance Plus', 'Bongga Brow Balm']) : challenge.id === 'design' ? pick(s, ['A woven-paper silhouette with sculptural shoulders.', 'A festival-inspired look made from recycled packaging.', 'An evening gown built from fabric scraps and metallic trims.']) : 'The assignment', note: pick(s, ['Commits to an ambitious concept.', 'Keeps the idea polished and focused.', 'Takes a risk with the presentation.']) }));
+    const choices = shuffle(s, CHALLENGE_ASSIGNMENTS[challenge.id] || ROLES);
+    return ids.map((id, index) => ({ id, role: choices[index % choices.length] }));
   }
   function makeEpisode(s, kind, participants) {
     return { number: s.episodes.length + 1, kind, participants: [...participants], activeBefore: [...s.active], placements: {}, lipSyncs: [], eliminated: [], returned: [], starAwards: [], blocked: null, dialogue: dialogue(s, participants), completed: false };
@@ -637,7 +819,7 @@
     let finalTwo;
     if (ep.participants.length === 4) {
       const seeds = shuffle(s, ep.participants);
-      finalTwo = [battle(s, seeds.slice(0, 2), 'Semi-final 1', ep).winners[0], battle(s, seeds.slice(2), 'Semi-final 2', ep).winners[0]];
+      finalTwo = [battle(s, seeds.slice(0, 2), 'Round 1 Finale', ep).winners[0], battle(s, seeds.slice(2), 'Round 2 Finale', ep).winners[0]];
     } else {
       const match = battle(s, ep.participants, 'Top 3 showdown', ep);
       finalTwo = match.scores.slice(0, 2).map(q => q.id); match.winners = [...finalTwo]; match.losers = match.scores.slice(2).map(q => q.id);
@@ -726,7 +908,7 @@
     return ep;
   }
   function coreNotes(s) { return CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id)).map(c => `${c.label}: not scheduled because no eligible round remained (${c.min}${c.max ? '-' + c.max : '+'} queens required).`); }
-  const api = { FORMATS, PPE, SONGS, CHALLENGES, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, chooseReturn, ppe, wins, relationship, queen, coreNotes };
+  const api = { FORMATS, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, chooseReturn, ppe, wins, relationship, queen, coreNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.DRSeason = api;
 })(typeof window !== 'undefined' ? window : globalThis);

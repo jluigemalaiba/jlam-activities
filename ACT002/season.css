@@ -559,6 +559,7 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
     white-space: normal;
     word-break: normal;
@@ -861,6 +862,73 @@
 
 .sim-girl-team li:last-child {
     padding-bottom: 0;
+}
+
+.sim-cast-list {
+    padding: clamp(16px, 3vw, 28px);
+}
+
+.sim-cast-list>header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--sim-border);
+}
+
+.sim-cast-list h3 {
+    color: var(--c3);
+}
+
+.sim-cast-member {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 0;
+}
+
+.sim-cast-member+li {
+    border-top: 1px solid var(--sim-border);
+}
+
+.sim-cast-member:last-child {
+    padding-bottom: 0;
+}
+
+.sim-cast-number {
+    flex: none;
+    color: var(--c3);
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem;
+    opacity: .8;
+}
+
+.sim-cast-member>.sim-identity {
+    flex: 1 1 210px;
+}
+
+.sim-cast-role {
+    flex: 1 1 210px;
+    min-width: 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--c3);
+    border-radius: 0 12px 12px 0;
+    background: color-mix(in srgb, var(--c3) 7%, transparent);
+}
+
+.sim-cast-role span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--sim-muted);
+    font-size: .62rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.sim-cast-role strong {
+    display: block;
+    color: var(--c3);
+    font-size: .88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .sim-runway {
@@ -1418,11 +1486,71 @@
 }
 
 .sim-lipsync-caption {
-    margin-top: 26px !important;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-self: center;
+    gap: 16px;
+    max-width: 100%;
+    margin: 22px auto 0;
+    padding: 14px clamp(16px, 3vw, 26px);
+    border: 1px solid color-mix(in srgb, var(--c3) 60%, transparent);
+    border-radius: 18px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c3) 15%, var(--sim-card)), var(--sim-card));
+    box-shadow: 0 8px 24px #0003, inset 0 1px #ffffff15;
     color: var(--c3);
-    font-size: .73rem;
-    letter-spacing: .08em;
+    text-align: left;
+}
+
+.sim-lipsync-caption>span:last-child {
+    min-width: 0;
+}
+
+.sim-lipsync-caption small {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--sim-muted);
+    font-size: .6rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.sim-lipsync-caption strong {
+    display: block;
+    font-size: clamp(.9rem, 2vw, 1.08rem);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.sim-lipsync-equalizer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: none;
+    width: 40px;
+    height: 36px;
+}
+
+.sim-lipsync-equalizer i {
+    width: 4px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--c3);
+    transform: scaleY(.35);
+    animation: sim-lipsync-level .8s ease-in-out infinite alternate;
+}
+
+.sim-lipsync-equalizer i:nth-child(2) { animation-delay: -.4s; height: 34px; }
+.sim-lipsync-equalizer i:nth-child(3) { animation-delay: -.2s; height: 28px; }
+.sim-lipsync-equalizer i:nth-child(4) { animation-delay: -.6s; height: 18px; }
+
+@keyframes sim-lipsync-level {
+    to { transform: scaleY(1); }
+}
+
+:where([data-reduced-motion]) .sim-lipsync-equalizer i {
+    animation: none;
+    transform: none;
 }
 
 .sim-lipsync-reveal {
@@ -1706,17 +1834,489 @@
     margin-top: 7px;
 }
 
-.sim-track-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 16px;
-    font-size: .7rem;
-    color: #ffffffc9;
+.sim-finale-cast {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 20px;
 }
 
-.sim-track-actions button {
-    flex: none;
+.sim-returning-queen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: clamp(22px, 3vw, 34px) 18px;
+    text-align: center;
+    background: radial-gradient(ellipse at top, color-mix(in srgb, var(--c3) 8%, transparent), transparent 70%), var(--sim-card);
+}
+
+.sim-returning-queen>* {
+    margin: 0;
+}
+
+.sim-returning-queen h3 {
+    max-width: 100%;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+.sim-face.is-finale-queen {
+    width: clamp(90px, 16vw, 130px);
+    height: clamp(90px, 16vw, 130px);
+    padding: 4px;
+    border-width: 3px;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--c3) 8%, transparent);
+}
+
+.sim-returning-queen.is-finalist {
+    border-color: var(--c3);
+}
+
+.sim-finalist-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    padding-top: 18px;
+    border-top: 1px solid var(--sim-border);
+}
+
+.sim-finalist-stats dt {
+    color: var(--sim-muted);
+    font-size: .7rem;
+    font-weight: 500;
+}
+
+.sim-finalist-stats dd {
+    margin: 6px 0 0;
+    color: var(--c3);
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.sim-award-announcement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    min-height: min(460px, 60dvh);
+    padding: clamp(28px, 6vw, 70px) clamp(18px, 4vw, 46px);
+    text-align: center;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--c3) 12%, transparent), transparent 70%), var(--sim-card);
+}
+
+.sim-award-announcement h2 {
+    margin: 0;
+    max-width: 100%;
+    font-family: var(--display);
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    font-size: clamp(1.7rem, 4.5vw, 3.2rem);
+    line-height: 1.4;
+    color: var(--c3);
+    overflow-wrap: anywhere;
+}
+
+.sim-award-announcement .sim-award-emblem svg {
+    width: 48px;
+    height: 48px;
+}
+
+.sim-lipsync-history {
+    border: 1px solid var(--sim-border);
+    border-radius: 18px;
+    background: var(--sim-card);
+}
+
+.sim-lipsync-table {
+    width: 100%;
+    min-width: 1080px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .78rem;
+    line-height: 1.6;
+}
+
+.sim-lipsync-table th,
+.sim-lipsync-table td {
+    padding: 18px;
+    border-bottom: 1px solid var(--sim-border);
+    vertical-align: top;
+}
+
+.sim-lipsync-table thead th {
+    background: color-mix(in srgb, var(--c2) 30%, var(--sim-card));
+    color: var(--c3);
+    font-size: .68rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.sim-lipsync-table tr>:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--sim-card);
+    text-align: center;
+    box-shadow: 1px 0 var(--sim-border);
+}
+
+.sim-lipsync-table tbody tr:last-child>* {
+    border-bottom: 0;
+}
+
+.sim-lipsync-table td:nth-child(2) {
+    min-width: 230px;
+}
+
+.sim-lipsync-table td:nth-child(3) {
+    min-width: 160px;
+}
+
+.sim-lipsync-table .sim-identity {
+    min-width: 160px;
+}
+
+.sim-lipsync-table .sim-identity+.sim-identity {
+    margin-top: 12px;
+}
+
+.sim-lipsync-table .sim-identity strong {
+    font-size: .75rem;
+}
+
+.sim-lipsync-table .sim-face {
+    width: 34px;
+    height: 34px;
+}
+
+.sim-history-artist,
+.sim-lipsync-table small {
+    display: block;
+    margin-top: 5px;
+    color: var(--sim-muted);
+    font-size: .7rem;
+}
+
+.sim-history-type {
+    color: var(--c3);
+    font-weight: 700;
+}
+
+.sim-history-winning .sim-identity strong {
+    color: var(--c3);
+}
+
+.sim-history-queens {
+    display: grid;
+    gap: 12px;
+}
+
+.sim-history-queens .sim-identity+.sim-identity {
+    margin-top: 0;
+}
+
+.sim-episode-number {
+    white-space: nowrap;
+    font-family: 'DM Mono', monospace;
+    color: var(--c3);
+}
+
+.sim-finale-pairings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    gap: 20px;
+}
+
+.sim-finale-pairing {
+    padding: clamp(18px, 3vw, 30px);
+    text-align: center;
+}
+
+.sim-finale-pairing .sim-versus {
+    padding: 28px 0 12px;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+.sim-finale-pairing .sim-versus>div {
+    flex: 1 1 0;
+}
+
+.sim-finale-pairing .sim-face.is-match {
+    width: clamp(58px, 13vw, 90px);
+    height: clamp(58px, 13vw, 90px);
+}
+
+.sim-winner-award {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    overflow: hidden;
+    padding: clamp(28px, 5vw, 60px) clamp(18px, 4vw, 44px);
+    border: 2px solid var(--c3);
+    border-radius: 26px;
+    background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--c3) 18%, transparent), transparent 65%), var(--sim-card);
+    box-shadow: inset 0 1px #ffffff30, 0 16px 60px #0005;
+    text-align: center;
+}
+
+.sim-winner-award h2 {
+    max-width: 100%;
+    font-family: var(--display);
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    font-size: clamp(1.8rem, 5vw, 4rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    color: var(--c3);
+}
+
+.sim-grand-crown svg {
+    width: 58px;
+    height: 48px;
+    color: var(--c3);
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--c3) 45%, transparent));
+}
+
+.sim-face.is-champion {
+    width: clamp(120px, 22vw, 180px);
+    height: clamp(120px, 22vw, 180px);
+    padding: 5px;
+    border-width: 4px;
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--c3) 12%, transparent), 0 0 45px color-mix(in srgb, var(--c3) 25%, transparent);
+}
+
+.sim-winner-ribbon {
+    max-width: 100%;
+    padding: 11px 20px;
+    border-radius: 12px;
+    background: var(--c3);
+    color: var(--on-c3);
+    font-size: clamp(.72rem, 1.7vw, .9rem);
+    font-weight: 800;
+    line-height: 1.5;
+}
+
+.sim-winner-award>p {
+    color: var(--sim-muted);
+}
+
+.sim-runner-award {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: clamp(20px, 3vw, 32px);
+    text-align: center;
+}
+
+.sim-runner-award>div {
+    min-width: 0;
+    flex: 0 1 340px;
+    margin-top: 0;
+}
+
+.sim-runner-award h3 {
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.sim-face.is-award {
+    width: 96px;
+    height: 96px;
+    padding: 4px;
+    border-width: 3px;
+}
+
+.sim-mc-award {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: clamp(24px, 4vw, 40px);
+    text-align: center;
+    background: radial-gradient(ellipse at top, color-mix(in srgb, var(--c1) 18%, transparent), transparent 70%), var(--sim-card);
+}
+
+.sim-mc-award>* {
+    margin: 0;
+}
+
+.sim-mc-award h3 {
+    max-width: 100%;
+    color: var(--c3);
+    font-size: clamp(1.3rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
+}
+
+.sim-award-emblem svg {
+    width: 30px;
+    height: 30px;
+    color: var(--c3);
+}
+
+.sim-mc-votes {
+    padding: clamp(16px, 3vw, 28px);
+}
+
+.sim-mc-votes summary {
+    color: var(--c3);
+}
+
+.sim-mc-tally {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 14px;
+    padding-top: 8px;
+}
+
+.sim-mc-tally-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--sim-border);
+    border-radius: 14px;
+}
+
+.sim-mc-tally-row>strong {
+    color: var(--c3);
+    font-size: .75rem;
+}
+
+.sim-mc-tally-row.is-elected {
+    border-color: var(--c3);
+    background: color-mix(in srgb, var(--c3) 8%, transparent);
+}
+
+.sim-mc-meter {
+    grid-column: 1 / -1;
+    height: 5px;
+    border-radius: 999px;
+    background: #ffffff16;
+    overflow: hidden;
+}
+
+.sim-mc-meter::before {
+    content: '';
+    display: block;
+    width: var(--votes);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c3);
+}
+
+.sim-mc-votes>h4 {
+    margin: 26px 0 14px;
+    font-size: .85rem;
+    color: var(--c3);
+}
+
+.sim-mc-ballots {
+    max-height: min(440px, 60dvh);
+    padding-right: 8px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c3) transparent;
+    overscroll-behavior: contain;
+}
+
+.sim-mc-ballots>li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+}
+
+.sim-mc-ballots>li+li {
+    border-top: 1px solid var(--sim-border);
+}
+
+.sim-ballot-voter,
+.sim-ballot-choice {
+    flex: 1 1 210px;
+    min-width: 0;
+}
+
+.sim-ballot-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.sim-ballot-arrow {
+    font-size: .65rem;
+    color: var(--c3);
+}
+
+.sim-ballot-choice>.sim-identity {
+    flex: 1 1 160px;
+}
+
+.sim-lipsync-stage[data-phase="pairing"] .sim-performing-queen {
+    animation-play-state: paused;
+}
+
+.sim-lipsync-stage[data-phase="pairing"] .sim-performing-queen>strong {
+    opacity: 1;
+}
+
+.sim-lipsync-stage:is([data-phase="crown-intro"], [data-phase="superstar"]) .sim-performing-queen {
+    transform: translate(var(--exit-x), var(--center-y));
+    opacity: 0;
+}
+
+.sim-lipsync-stage:is([data-phase="crown-intro"], [data-phase="superstar"]) .sim-lipsync-copy {
+    position: absolute;
+    inset: 0;
+    padding: 28px clamp(12px, 3vw, 30px);
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+}
+
+.sim-crown-announcement {
+    display: grid;
+    gap: 18px;
+    animation: sim-lipsync-copy-in .7s ease both;
+}
+
+.sim-crown-announcement h3 {
+    font-family: var(--display);
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    font-size: clamp(1.6rem, 4vw, 3rem);
+    line-height: 1.35;
+    color: var(--c3);
+    overflow-wrap: anywhere;
+}
+
+.sim-lipsync-stage {
+    position: relative;
+}
+
+.is-crown-match .sim-lipsync-reveal.is-superstar h3 {
+    font-size: clamp(1.5rem, 3.6vw, 2.5rem);
+}
+
+.is-crown-match .sim-lipsync-stage[data-phase="winner"] [data-result="winner"] .sim-lipsync-crown svg {
+    width: 48px;
+    height: 40px;
+}
+
+:where([data-reduced-motion]) .sim-crown-announcement {
+    animation: none;
 }
 
 .sim-table-scroll {
@@ -2141,7 +2741,7 @@
     --sim-card: #202020;
 }
 
-[data-theme=sr1] .sim-app :is(.sim-page-title h2, .sim-crowning h2) {
+[data-theme=sr1] .sim-app :is(.sim-page-title h2, .sim-crowning h2, .sim-winner-award h2) {
     font-weight: 700;
     letter-spacing: .04em;
     font-kerning: none;
@@ -2280,10 +2880,6 @@
 :where([data-width-760]) .sim-dialogue {
     grid-template-columns: 1fr;
     gap: 12px;
-}
-
-:where([data-width-760]) .sim-track-actions {
-    flex-wrap: wrap;
 }
 
 :where([data-width-480]) .entrance-shell.is-season {

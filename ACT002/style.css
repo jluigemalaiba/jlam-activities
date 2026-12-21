@@ -482,7 +482,8 @@ button,
 [type=button],
 [type=reset],
 [type=submit] {
-    -webkit-appearance: button
+    -webkit-appearance: button;
+    appearance: button;
 }
 
 button:not(:disabled),
@@ -555,6 +556,7 @@ legend+* {
 
 [type=search] {
     -webkit-appearance: textfield;
+    appearance: textfield;
     outline-offset: -2px
 }
 
@@ -573,7 +575,8 @@ legend+* {
 
 ::file-selector-button {
     font: inherit;
-    -webkit-appearance: button
+    -webkit-appearance: button;
+    appearance: button;
 }
 
 output {
@@ -5017,7 +5020,8 @@ body {
 .glass {
     background: color-mix(in srgb, var(--panel-ink) 12%, transparent);
     border: 1px solid color-mix(in srgb, var(--panel-ink) 28%, transparent);
-    -webkit-backdrop-filter: blur(14px)
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
 }
 
 .h-hero {
@@ -5819,7 +5823,8 @@ body {
     --bs-btn-disabled-bg: color-mix(in srgb, var(--panel-ink) 12%, transparent);
     --bs-btn-disabled-border-color: color-mix(in srgb, var(--panel-ink) 28%, transparent);
     --bs-btn-focus-box-shadow: 0 0 0 .25rem #ffffff59;
-    -webkit-backdrop-filter: blur(14px)
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
 }
 
 .app-shell {
@@ -7641,6 +7646,7 @@ body {
     border: 1px solid color-mix(in srgb, var(--c1) 30%, var(--line));
     box-shadow: 0 10px 24px -22px var(--c1), inset 0 -1px 0 #fff4;
     -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     flex-wrap: wrap;
     align-items: center;
     gap: clamp(7px, 1vw, 12px);
@@ -8198,6 +8204,7 @@ body {
 .queen-badge.is-note {
     white-space: normal;
     -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     background: #00000080;
     justify-content: center;
     font-weight: 600;
@@ -8614,6 +8621,7 @@ body {
     padding: clamp(12px, var(--from-sm), 24px);
     background: color-mix(in srgb, var(--ink) 75%, transparent);
     -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     justify-content: center;
     align-items: center;
     display: flex;
