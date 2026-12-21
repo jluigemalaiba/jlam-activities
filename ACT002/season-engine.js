@@ -18,14 +18,70 @@
     { id: 'enemy', label: 'Enemy', short: 'Enemy', score: -65, min: -100 },
   ];
   const SONGS = [
-    ['Tala', 'Sarah Geronimo', '6C6F2oA7cmZKqq26FPGl0J', 'PH S1 E1'],
-    ['Shine', 'Regine Velasquez', '7za1Ok6xxwuLWUyxloaBUl', 'PH S1 E4'],
-    ['AMAKABOGERA', 'Maymay Entrata', '5SZ0wDFDzdvlU5S7zB1DLm', 'PH S1 E6'],
-    ['Sissy That Walk', 'RuPaul', '5PHPENfE3RVmHGAA2A7Hfx', 'PH S1 finale'],
-    ['Call Me Mother', 'RuPaul', '0SENYBHXBj0TI1ZygWwxee', 'PH S1 finale'],
-    ['Sirena', 'Gloc-9 feat. Ebe Dancel', '1y8uWtPF64SEAkU2RWvYpr', 'PH S1 finale'],
-    ['Born Naked', 'RuPaul feat. Clairy Browne', '5Y0TwK9DiaM4cYl0SeprDy', 'PH S1 E7'],
-  ].map(([title, artist, spotify, source]) => ({ title, artist, spotify, source }));
+    ["Tala", "Sarah Geronimo", "6C6F2oA7cmZKqq26FPGl0J", "PH S1 E1"],
+    ["I'm Feeling Sexy Tonight", "Chona Cruz", "5P4yRSlEXCzWSBHJzjE1Zq", "PH S1 E2"],
+    ["Glamazon", "RuPaul", "31Ugwrt7tEmrWUImVdx8Lp", "PH S1 E3"],
+    ["Shine", "Regine Velasquez", "4zlehmTtbHMeT2XNPxtJwr", "PH S1 E4"],
+    ["Ate Sandali", "Maris Racal", "4j1FZK4CwYAux7Aq2PjVtU", "PH S1 E5"],
+    ["Amakabogera", "Maymay Entrata", "0s3blMulBSWhJoA6Cezb6Z", "PH S1 E6"],
+    ["Born Naked", "RuPaul feat. Clairy Browne", "20GNVIllZWk2vF8p6Cz7uP", "PH S1 E7"],
+    ["Dyosa", "Yumi Lacsamana", "2GqgQZImZMNaA5JVkRTrde", "PH S1 E8"],
+    ["You'll Always Be My Number One", "Vernie Varga", "3etbIiG9glnPM6lWQ0XJRF", "PH S1 E9"],
+    ["Sissy That Walk", "RuPaul", "4KvHJkVdQQrskjVfGoYedT", "PH S1 E10"],
+    ["Call Me Mother", "RuPaul", "0SENYBHXBj0TI1ZygWwxee", "PH S1 E10"],
+    ["Sirena", "Gloc-9 feat. Ebe Dancel", "4rwC4wRfMtTigUckV2vBxe", "PH S1 E10"],
+    ["Here We Go", "4th Impact", "76rUYrGjL6FBFpmYaKdROt", "PH S2 E1"],
+    ["Unleash the Diva", "4th Impact", "3aABBsAlyw8CwAmCFDsE0i", "PH S2 E2"],
+    ["Kitty Girl", "RuPaul", "6A5I5RQsGLAgVU2GAWZCJv", "PH S2 E3"],
+    ["Bongga Ka 'Day", "Kim Molina", "5jSshLFVxVXsOjB9rsKz1P", "PH S2 E4"],
+    ["Gusto Ko Nang Bumitaw", "Morissette", "5IIWMpj17kuk0KVjkAL6Ju", "PH S2 E5"],
+    ["I Bring the Beat", "RuPaul", "7Fdax3Xr58eY1jIxtgKQls", "PH S2 E6"],
+    ["A Little Kiss, a Little Hug", "Vernie Varga", "62cHyLrg98u2FusCqhqHPI", "PH S2 E7"],
+    ["The Power", "Ann Raniel", "756YWkvx1EIVXT0ZO3F9PT", "PH S2 E8"],
+    ["Dati", "Sam Concepcion & Tippy Dos Santos feat. Quest", "6IMiW1ZynVwShkCiuB9wkQ", "PH S2 E9"],
+    ["Just What They Want", "RuPaul", "0jq1oPbJ8seaxmHURGYlde", "PH S2 E10"],
+    ["Who Is She?", "RuPaul", "7odqeM75nzWkJhKlLjQrh5", "PH S2 E10"],
+    ["Kapangyarihan", "iDolls", "0yx0F6RLp0BQRjFLproEYh", "PH S2 E10"],
+    ["Puede Ba", "Maymay Entrata, Viktoria", "5bQUDiC6X3tDQqN3lFocVL", "PH S3 E1"],
+    ["Nosi Balasi", "Sampaguita", "0qsyF8rhSxSl1wHANNK6kE", "PH S3 E2"],
+    ["Miss Manila", "Angeline Quinto", "1D89J3ic4YeIwzaOITj1Yq", "PH S3 E3"],
+    ["Wag Kang Pabebe", "Vice Ganda", "1pzhOi8DekuplU6rDkwY5y", "PH S3 E4"],
+    ["Geronimo", "RuPaul", "2kCaQhXYvSErQxtizvo01c", "PH S3 E5"],
+    ["Dadalhin", "Regine Velasquez", "6o2cvZvFIb41ukeSds6m1B", "PH S3 E6"],
+    ["Get Your Rebel On", "RuPaul", "4yWhlpg2Pew3lAHOYMmOLC", "PH S3 E7"],
+    ["Adrenaline (feat. Myah Marie)", "RuPaul, Myah Marie", "1gM6c6WMFnzdzKuR4L9WWf", "PH S3 E8"],
+    ["Loka Loka", "Queen Manica Money", "20yweHMYbPzbZG4N2xSQrl", "PH S3 E8"],
+    ["Hush", "Yassi Pressman, Nadine Lustre", "62GH7JEeulGakUIeCcDFmR", "PH S3 E8"],
+    ["Ligaw-Tingin", "Leah Navarro", "60SLgHnf1RS8VuwllkAiVM", "PH S3 E8"],
+    ["Isa Pang Araw", "Sarah Geronimo", "6XVqiwwC0mHAMIzctUZWkK", "PH S3 E9"],
+    ["Lipad Ng Pangarap (feat. Regine Velasquez)", "Angeline Quinto, Regine Velasquez", "4f6nLGwAhgDKGLgYFLXg4v", "PH S3 E10"],
+    ["No Apology (Wala Akong Paki)", "Karencitta", "6G3tTLzjROxw2KpZjUvICy", "PH S4 E1"],
+    ["Dilaw", "Maki", "2ADSh3Mp744n2586tpUtIW", "PH S4 E2"],
+    ["Salamin, Salamin", "BINI", "1iIJtD9hkzw4ZHfR7ND9yb", "PH S4 E3"],
+    ["Boomerang", "G22", "3N6SFaFJWGirRC5nWIDLvD", "PH S4 E4"],
+    ["Mano Po Ninong", "Pilita Corrales", "6QtYrEFngEuUvxyvrVMJtZ", "PH S4 E5"],
+    ["Halata", "Paul Pablo", "0ZwBCCBVcEzaDWGcnqF9sY", "PH S4 E6"],
+    ["Masunog Man", "Maymay Entrata", "1DlJsnh0xE51pkSAWXz4W3", "PH S4 E7"],
+    ["Bakit Ako Mahihiya", "K Brosas", "0PriueAjif78ZjoAtZ2ars", "PH S4 E8"],
+    ["Ganda Gandahan", "Dia Maté", "7z0v3qOhT5DxMJIDdOsDb3", "PH S4 E9"],
+    ["Walang Kaba", "Marina Summers", "2aO8Cafbo9Fqv4WH3Kb1vY", "PH S4 E10"],
+    ["Halika Na, Lika Na", "Maxie Andreison", "3lT2jcmbOgFFI3X74wkrCK", "PH S4 E10"],
+    ["DUNGKA!", "SB19", "7mqsPvhSR1CtY6PkTf1YVy", "PH S4 E10"],
+    ["Debut", "KATSEYE", "58AZXyKRlsMBMcrRjpJpVG", "PH Slaysian Royale S1 E1"],
+    ["XL", "SILVY", "2i9ZcmScwt0fsSfL4fU41h", "PH Slaysian Royale S1 E2"],
+    ["Winna Winna", "Pangina Heals, Moophs", "4TFbIwZ7CYscd2rW0zr351", "PH Slaysian Royale S1 E3"],
+    ["Cartoon Heroes - Radio Edit", "Aqua", "7vJgjjXD9spt5fgaSPox9z", "PH Slaysian Royale S1 E4"],
+    ["Room", "Stell", "3WJo7bV3Hi9BgwnVq13SK6", "PH Slaysian Royale S1 E5"],
+    ["Out Of My Head", "BINI", "6SKjhbUSGDjTPCEGYYonWO", "PH Slaysian Royale S1 E6"],
+    ["GODDESS (Sasha Colby)", "The Cast of RuPaul's Drag Race", "42jPoFu8yTZreuk5yCF204", "PH Slaysian Royale S1 E7"],
+    ["The Queendom (JROB Remix)", "RuPaul", "0IWVRwPxXBXbsL1XlwRZd8", "PH Slaysian Royale S1 E7"],
+    ["Boom, Boom, Boom, Boom!!", "Vengaboys", "5N6M8yDiMV32T6Rkzh8EbW", "PH Slaysian Royale S1 E7"],
+    ["Queen", "SILVY", "2df4oD2HSV1nC6A3140zhS", "PH Slaysian Royale S1 E7"],
+    ["Misbehave", "Lola Amour", "4kdK6ElvEvHh3MaD2sBAOh", "PH Slaysian Royale S1 E7"],
+    ["Race Car", "Calista", "5UhQBEV8sUkc2wuokFRuHd", "PH Slaysian Royale S1 E8"],
+    ["Power (Miss Universe Philippines 2022)", "Morissette, Empire.PH Music", "0WNF8xRRuzppwpHPDouUTs", "PH Slaysian Royale S1 E9"],
+    ["BORN TO DO DRAG", "Marina Summers, Moophs", "6yMrZIuwJsn1HH7kaseXLH", "PH Slaysian Royale S1 E10"],
+  ].map(([title, artist, spotify, source]) => ({ title, artist, spotify, source, spotifySearch: `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}` }));
   const CHALLENGES = [
     { id: 'girlgroup', label: 'Girl Groups', min: 8, max: 12, skill: 'dance', core: true, titles: ['Bida Ka, Beks', 'A Round of Haplos', 'Alarma!'], brief: 'Two groups of queens bring a Filipino pop concept to life through choreography, stage presence, and teamwork.' },
     { id: 'snatch', label: 'Snatch Game', min: 8, skill: 'comedy', core: true, titles: ['Snatch Game, Enebe?'], brief: 'Bring a celebrity impersonation to life with quick answers, sharp timing, and a character that stays funny.' },
@@ -158,7 +214,14 @@
     s.allWinnersRounds = Math.max(8, Math.min(12, cast.length + 2));
     return s;
   }
-  function song(s) { const available = SONGS.filter(track => !s.usedSongs.includes(track.spotify)); const track = pick(s, available.length ? available : SONGS); if (!available.length) s.usedSongs = []; s.usedSongs.push(track.spotify); return { ...track }; }
+  function song(s) {
+    const trackKey = track => track.spotify || track.spotifySearch;
+    const available = SONGS.filter(track => !s.usedSongs.includes(trackKey(track)));
+    const track = pick(s, available.length ? available : SONGS);
+    if (!available.length) s.usedSongs = [];
+    s.usedSongs.push(trackKey(track));
+    return { ...track };
+  }
   function battle(s, ids, type, ep) {
     const scores = ids.map(id => ({ id, score: queen(s, id).skills.lipsync * .4 + random(s) * 60 }));
     scores.sort((a, b) => b.score - a.score);
@@ -381,7 +444,7 @@
     return ep.dialogue;
   }
   const MINI_CHALLENGES = [
-    { title: "The Reading Challenge", description: "The library is open, barangay edition! Take turns delivering clever, playful insults about your fellow queens as if trading quips at a neighborhood gathering. Original punchlines and comic timing win. Keep the reads in English." },
+    { title: "The Reading Challenge", description: "The library is now officially open! Take turns delivering clever, playful insults about your fellow queens as if trading quips at a neighborhood gathering. Original punchlines and comic timing win. Keep the reads in English." },
     { title: "Quick Drag: Tindera of the Year", description: "Become a public-market vendor in quick drag and sell an everyday market item as a luxury must-have. Invent a catchy sales call, handle a surprise haggler, and close with a punchline." },
     { title: "Palarong Pakak", description: "Turn a barangay sports day into a drag relay with spoon-and-calamansi balancing, sack-race poses, and a dramatic finish. Coordination, character, and comic reactions decide the winner." },
     { title: "Santacruzan Snapshot", description: "Create a floral procession-inspired fashion portrait using paper flowers and a handheld arch. You get one photograph to show a graceful silhouette, a strong expression, and your own drag personality." },
@@ -624,9 +687,8 @@
       ep.pendingEight = pending.length > 0;
       const protectEight = s.active.length === 8 && pending.length > 0;
       ep.nonElimination = s.options.season === 'All Winners' || s.active.length === s.finaleSize || (ep.premiere && s.options.premiere.includes('Non-Elimination')) || ids.length < 4 || protectEight;
-      if (protectEight && !s.options.premiere.includes('Non-Elimination') && s.options.season !== 'All Winners') ep.note = 'A non-elimination showcase keeps eight queens available for the remaining required large-cast challenges.';
-      else if (ids.length < 4) ep.note = 'This small premiere group is a top-two showcase; nobody goes home.';
-      else if (ep.nonElimination && s.options.season !== 'All Winners') ep.note = 'A top-two lip sync decides the win. No queen is eliminated in this premiere.';
+      if (ids.length < 4) ep.note = 'This small premiere group is a top-two showcase; nobody goes home.';
+      else if (ep.nonElimination && !protectEight && s.options.season !== 'All Winners') ep.note = 'A top-two lip sync decides the win. No queen is eliminated in this premiere.';
       scoreCompetition(s, ep);
       scheduleReading(s, ep);
       if (largeGirlGroup) ep.note += ' This large All Winners cast uses two girl-group showcases. Each queen has one scored appearance; returning guest performers fill any short team and receive no second star or PPE score.';

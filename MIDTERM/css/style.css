@@ -397,44 +397,38 @@
   border-color: rgba(210, 160, 79, 0.45);
 }
 
-@media (max-width: 767.98px) {
-  .archive-nav .navbar-toggler {
-    border: 0;
-    box-shadow: none;
-  }
+.archive-nav.mobile-nav .navbar-toggler {
+  border: 0;
+  box-shadow: none;
+}
 
-  .archive-nav.is-scrolled {
-    width: min(calc(100% - 1.25rem), 28rem);
-  }
+.archive-nav.mobile-nav.is-scrolled {
+  width: min(calc(100% - 1.25rem), 28rem);
+}
 
-  .archive-nav.is-scrolled .container {
-    flex-wrap: wrap;
-  }
+.archive-nav.mobile-nav.is-scrolled .container {
+  flex-wrap: wrap;
+}
 
-  .archive-nav.is-scrolled .navbar-toggler {
-    display: block;
-  }
+.archive-nav.mobile-nav.is-scrolled .navbar-collapse.collapse:not(.show) {
+  display: none !important;
+}
 
-  .archive-nav.is-scrolled .navbar-collapse.collapse:not(.show) {
-    display: none !important;
-  }
+.archive-nav.mobile-nav.is-scrolled .navbar-collapse {
+  flex: 1 0 100%;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.7rem 0.65rem;
+  border-top: 1px solid rgba(210, 160, 79, 0.25);
+  transition: height 0.3s ease;
+}
 
-  .archive-nav.is-scrolled .navbar-collapse {
-    flex: 1 0 100%;
-    margin-top: 0.5rem;
-    padding: 0.35rem 0.7rem 0.65rem;
-    border-top: 1px solid rgba(210, 160, 79, 0.25);
-    transition: height 0.3s ease;
-  }
+.archive-nav.mobile-nav.is-scrolled .navbar-collapse.show .navbar-nav {
+  align-items: center;
+  animation: nav-unfold 0.28s ease both;
+}
 
-  .archive-nav.is-scrolled .navbar-collapse.show .navbar-nav {
-    align-items: center;
-    animation: nav-unfold 0.28s ease both;
-  }
-
-  .archive-nav.is-scrolled:has(.navbar-collapse.show) {
-    border-radius: 1.2rem;
-  }
+.archive-nav.mobile-nav.is-scrolled:has(.navbar-collapse.show) {
+  border-radius: 1.2rem;
 }
 
 .archive-nav .navbar-brand .emblem-quad,
@@ -756,7 +750,6 @@
   padding-top: 1.25rem;
 }
 
-/* Keep a direct jump to Nations from being shifted by the scroll's reveal animation. */
 .character-scroll.is-navigation-bypass .scroll-sheet,
 .character-scroll.is-navigation-bypass .character-scroll-content,
 .character-scroll.is-navigation-bypass .character-scroll-details {

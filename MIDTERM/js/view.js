@@ -207,8 +207,14 @@
     restoreBackLinks();
     const nav = document.querySelector('.archive-nav');
     const updateNav = () => nav?.classList.toggle('is-scrolled', window.scrollY > 56);
+    const updateNavLayout = () => {
+      const toggler = nav?.querySelector('.navbar-toggler');
+      if (toggler) nav.classList.toggle('mobile-nav', getComputedStyle(toggler).display !== 'none');
+    };
     updateNav();
+    updateNavLayout();
     window.addEventListener('scroll', updateNav, { passive: true });
+    window.addEventListener('resize', updateNavLayout);
     const navLinks = document.querySelectorAll('#mainNav .nav-link');
     navLinks.forEach((link) => {
       link.addEventListener('click', () => {

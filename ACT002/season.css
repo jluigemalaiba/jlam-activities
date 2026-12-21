@@ -1,11 +1,14 @@
 .entrance-shell.is-season {
-    height: min(900px, 94dvh);
+    height: min(900px, 94dvh, calc(100dvh - 2 * var(--modal-gap)));
     overflow: hidden;
     max-width: 1280px;
 }
 
 .is-season .entrance-content {
+    margin: 0;
+    border-radius: 0;
     height: 100%;
+    overflow: hidden;
 }
 
 .is-season>.entrance-close {
@@ -184,6 +187,9 @@
     padding: 30px clamp(16px, 3.5vw, 44px) 38px;
     scrollbar-width: thin;
     scrollbar-color: var(--c3) transparent;
+    scrollbar-gutter: stable;
+    margin: 8px;
+    border-radius: 12px;
 }
 
 .sim-page>* {
@@ -929,6 +935,100 @@
     overflow-wrap: anywhere;
 }
 
+.sim-critique-section {
+    padding-top: 14px;
+    border-top: 1px solid var(--sim-border);
+}
+
+.sim-critique-section h4 {
+    margin-bottom: 7px;
+    color: var(--c3);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.sim-critique-section p {
+    color: var(--sim-muted);
+    font-size: .84rem;
+}
+
+.sim-verdict-card {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.sim-verdict-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: clamp(18px, 3vw, 28px);
+    text-align: center;
+    flex: 1;
+}
+
+.sim-face.is-verdict {
+    width: 88px;
+    height: 88px;
+}
+
+.sim-verdict-summary h3 {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+.sim-verdict-summary p {
+    font-size: .84rem;
+    color: var(--sim-muted);
+}
+
+.sim-verdict-card>.sim-verdict-scores {
+    margin-top: 0;
+    padding: 20px clamp(18px, 3vw, 28px);
+    border-top: 1px solid var(--sim-border);
+    background: color-mix(in srgb, var(--sim-bg) 55%, transparent);
+}
+
+.sim-verdict-scores[hidden] {
+    display: none;
+}
+
+.sim-verdict-scores h4 {
+    color: var(--c3);
+    font-size: .88rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.sim-verdict-scores .sim-score-action .sim-reveal-scores {
+    width: min(100%, 280px);
+    min-height: 50px;
+    padding: 14px 24px;
+    border: 2px solid color-mix(in srgb, var(--c3) 70%, white);
+    background: var(--c3);
+    color: var(--on-c3);
+    box-shadow: 0 5px 20px #0006, 0 0 0 4px color-mix(in srgb, var(--c3) 18%, transparent);
+}
+
+.sim-score-action .sim-reveal-scores:hover {
+    background: color-mix(in srgb, var(--c3) 88%, white);
+    box-shadow: 0 8px 24px #0007, 0 0 0 5px color-mix(in srgb, var(--c3) 26%, transparent);
+}
+
+.sim-score-action .sim-reveal-scores:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 5px;
+}
+
+.sim-score-total {
+    margin-top: 16px;
+    font-size: .8rem;
+}
+
 .sim-placement {
     display: flex;
     flex-wrap: wrap;
@@ -1186,6 +1286,226 @@
     color: var(--sim-muted);
 }
 
+.sim-match-top {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sim-lipsync-stage {
+    min-height: 400px;
+    display: grid;
+    align-content: center;
+    padding: 60px 0 24px;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+.sim-lipsync-performance {
+    display: grid;
+    grid-template-columns: repeat(var(--performers), minmax(0, 1fr));
+    row-gap: 30px;
+    min-height: 180px;
+    align-items: center;
+    width: min(100%, 580px);
+    margin-inline: auto;
+}
+
+.sim-performing-queen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding-inline: 5px;
+    text-align: center;
+    position: relative;
+    animation: sim-lipsync-swap 2s ease-in-out 4;
+    transition: transform .95s cubic-bezier(.22, 1, .36, 1), opacity .7s ease;
+}
+
+.sim-performing-queen strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    font-size: clamp(.68rem, 1.6vw, .9rem);
+    line-height: 1.5;
+}
+
+.sim-lipsync-stage .sim-face.is-match {
+    width: clamp(62px, 12vw, 110px);
+    height: clamp(62px, 12vw, 110px);
+}
+
+.sim-performing-queen .sim-face {
+    transition: transform .85s cubic-bezier(.22, 1.5, .36, 1), filter .7s ease;
+}
+
+.sim-performing-queen>strong {
+    transition: opacity .3s ease;
+}
+
+.sim-performing-queen .sim-lipsync-crown {
+    top: -42px;
+    opacity: 0;
+}
+
+.sim-lipsync-stage:not([data-phase="performing"]) .sim-performing-queen>strong {
+    opacity: 0;
+}
+
+.sim-lipsync-stage[data-phase="winner"] [data-result="winner"],
+.sim-lipsync-stage[data-phase="loser"] [data-result="loser"] {
+    transform: translate(var(--center-x), var(--center-y));
+    opacity: 1;
+    z-index: 2;
+}
+
+.sim-lipsync-stage[data-phase="winner"] [data-result="winner"] .sim-face,
+.sim-lipsync-stage[data-phase="winner-exit"] [data-result="winner"] .sim-face,
+.sim-lipsync-stage[data-phase="loser"] [data-result="loser"] .sim-face {
+    transform: scale(1.3);
+}
+
+.sim-lipsync-stage[data-phase="winner"] [data-result="loser"],
+.sim-lipsync-stage[data-phase="winner-exit"] .sim-performing-queen,
+.sim-lipsync-stage[data-phase="loser"] [data-result="winner"] {
+    transform: translate(var(--exit-x), var(--center-y));
+    opacity: 0;
+}
+
+.sim-lipsync-stage:not([data-phase="performing"]) [data-result="loser"] .sim-face {
+    filter: grayscale(1);
+}
+
+.sim-lipsync-stage[data-phase="winner"] [data-result="winner"] .sim-lipsync-crown {
+    animation: sim-lipsync-crown-pop .8s cubic-bezier(.18, 1.4, .35, 1) .65s both;
+}
+
+.sim-lipsync-copy {
+    min-height: 130px;
+    display: grid;
+    align-content: start;
+    padding: 12px clamp(6px, 2vw, 20px) 0;
+}
+
+.sim-lipsync-copy .sim-lipsync-reveal {
+    animation: sim-lipsync-copy-in .7s ease .7s both;
+}
+
+@keyframes sim-lipsync-crown-pop {
+    0% { opacity: 0; transform: translateX(-50%) scale(.15) rotate(-14deg); }
+    65% { opacity: 1; transform: translateX(-50%) scale(1.45) rotate(5deg); }
+    100% { opacity: 1; transform: translateX(-50%) scale(1.1) rotate(0); }
+}
+
+@keyframes sim-lipsync-copy-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+:where([data-reduced-motion]) .sim-performing-queen,
+:where([data-reduced-motion]) .sim-performing-queen .sim-face,
+:where([data-reduced-motion]) .sim-performing-queen>strong {
+    transition: none;
+}
+
+:where([data-reduced-motion]) .sim-lipsync-copy .sim-lipsync-reveal {
+    animation: none;
+}
+
+:where([data-reduced-motion]) .sim-lipsync-stage[data-phase="winner"] [data-result="winner"] .sim-lipsync-crown {
+    animation: none;
+    opacity: 1;
+}
+
+.sim-lipsync-caption {
+    margin-top: 26px !important;
+    text-align: center;
+    color: var(--c3);
+    font-size: .73rem;
+    letter-spacing: .08em;
+}
+
+.sim-lipsync-reveal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    animation: sim-rise .5s ease both;
+}
+
+.sim-lipsync-reveal-faces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    padding-top: 30px;
+}
+
+.sim-lipsync-reveal-queen {
+    position: relative;
+}
+
+.sim-lipsync-crown {
+    position: absolute;
+    left: 50%;
+    top: -32px;
+    transform: translateX(-50%);
+    color: var(--c3);
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c3) 60%, transparent));
+}
+
+.sim-lipsync-crown svg {
+    width: 38px;
+    height: 32px;
+}
+
+.sim-lipsync-reveal h3 {
+    max-width: 100%;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    overflow-wrap: anywhere;
+    color: var(--c3);
+}
+
+.sim-lipsync-reveal p {
+    max-width: 42em;
+    color: var(--sim-muted);
+    font-size: clamp(.8rem, 1.8vw, .95rem);
+}
+
+.sim-lipsync-reveal.is-loser .sim-face {
+    filter: grayscale(1);
+    opacity: .8;
+}
+
+.sim-lipsync-twist {
+    color: var(--c3);
+    font-size: .85rem;
+}
+
+.sim-lipsync-music {
+    padding-top: 18px;
+    border-top: 1px solid var(--sim-border);
+}
+
+.sim-match .sim-player-note {
+    margin-top: 12px;
+    padding: 2px 6px 6px;
+    color: var(--sim-muted);
+    line-height: 1.6;
+    font-size: .72rem !important;
+}
+
+@keyframes sim-lipsync-swap {
+    0%, 100% { transform: translateX(0) translateY(0); }
+    45%, 55% { transform: translateX(var(--travel)) translateY(-12px); }
+}
+
+:where([data-reduced-motion]) .sim-performing-queen,
+:where([data-reduced-motion]) .sim-lipsync-reveal {
+    animation: none;
+}
+
 .sim-match-result {
     display: flex;
     flex-direction: column;
@@ -1386,16 +1706,16 @@
     margin-top: 7px;
 }
 
-.sim-track-help {
+.sim-track-actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 16px;
     font-size: .7rem;
     color: #ffffffc9;
 }
 
-.sim-track-help button {
+.sim-track-actions button {
     flex: none;
 }
 
@@ -1962,7 +2282,7 @@
     gap: 12px;
 }
 
-:where([data-width-760]) .sim-track-help {
+:where([data-width-760]) .sim-track-actions {
     flex-wrap: wrap;
 }
 
