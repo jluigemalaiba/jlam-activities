@@ -1338,6 +1338,7 @@ function startRace() {
   document.body.style.overflow = "hidden";
   const close = () => {
     shell.disposeEntrance?.();
+    shell.disposeLegends?.();
     shell.disposePlayers?.();
     shell.disposeLipSync?.();
     shell.disposeAward?.();

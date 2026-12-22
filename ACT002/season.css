@@ -1170,35 +1170,36 @@
 }
 
 .sim-status:is(.is-win-rnd, .is-lost-rnd, .is-win-last-btm2) {
-    --round-color: #006b73;
-    --round-border: #71c7ce;
-    color: #fff;
+    --round-color: #bde5df;
+    --round-border: #89bbb2;
+    --round-ink: #173e39;
+    color: var(--round-ink);
     background: var(--round-color);
     border-color: var(--round-border);
 }
 
 .sim-status[data-round="2"] {
-    --round-color: #9a4d00;
-    --round-border: #edaf6f;
+    --round-color: #f5d0b0;
+    --round-border: #d29d71;
+    --round-ink: #59331d;
 }
 
 .sim-status[data-round="3"] {
-    --round-color: #66700b;
-    --round-border: #c5d06d;
+    --round-color: #e3e7bc;
+    --round-border: #b1b977;
+    --round-ink: #3d431c;
 }
 
 .sim-status[data-round="4"] {
-    --round-color: #435d6b;
-    --round-border: #9bb6c4;
+    --round-color: #cedae3;
+    --round-border: #9bafbf;
+    --round-ink: #2a3c4c;
 }
 
 .sim-status[data-round="final"] {
-    --round-color: #633318;
-    --round-border: #d6a07d;
-}
-
-.sim-status.is-lost-rnd {
-    border-style: dashed;
+    --round-color: #e3cfc0;
+    --round-border: #b9957c;
+    --round-ink: #503222;
 }
 
 .sim-status.is-top2 {
@@ -2936,6 +2937,56 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.sim-track-legend .sim-legend-trigger {
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: help;
+}
+
+.sim-legend-trigger:focus-visible {
+    outline: 3px solid var(--c3);
+    outline-offset: 4px;
+}
+
+.sim-legend-tooltip {
+    position: fixed;
+    z-index: 90;
+    width: 260px;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--c3) 50%, var(--sim-border));
+    border-radius: 14px;
+    color: #fff;
+    background: var(--sim-card);
+    box-shadow: 0 12px 32px #0008;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c3) transparent;
+}
+
+.sim-legend-tooltip .sim-status {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.sim-app .sim-legend-tooltip p {
+    margin: 10px 0 0;
+    color: #ffffffe0;
+    font-size: .78rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.sim-status.is-blck {
+    color: #ffd6eb;
+    background: #3d2436;
+    border-color: #bc7b9b;
 }
 
 .sim-summary-awards {

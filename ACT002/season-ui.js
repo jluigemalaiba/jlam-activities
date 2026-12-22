@@ -707,10 +707,157 @@
     function crownPage(ep) {
       return winnerAward(ep.winner, ep.runnerUp) + congenialityAward(ep);
     }
+    function legendItems() {
+      const allWinners = s.options.season === 'All Winners';
+      const legacy = s.options.season === 'Lipsync For Your Legacy';
+      const descriptions = {
+        WIN: allWinners ? 'Won the Lip Sync For The Win. An unblocked winner earns one challenge star and one additional lip-sync star.' : legacy ? 'Won the Lip Sync For The Win and earned the power to choose a lipstick.' : 'Won the episode. In a non-elimination premiere, the top two lip sync to decide the winner.',
+        TOP2: allWinners ? 'Made the top two and lost the Lip Sync For The Win. Earns one Legendary Extravaganza Star unless blocked.' : 'Made the top two and lost the Lip Sync For The Win.',
+        HIGH: 'Delivered one of the strongest performances and is safe from elimination.',
+        SAFE: 'Stays in the competition without a top or bottom placement.',
+        LOW: 'Received negative critiques but was safe from the bottom two.',
+        BTM2: legacy ? 'Was up for elimination, but the winning lipstick sent the other queen home.' : 'Lip synced for survival and stayed. A double shantay gives both queens this placement.',
+        ELIM: 'Was eliminated from the competition in this episode.',
+        RUN: 'Was still in the race but did not receive a placement in this episode.',
+        RET: 'Returned to the competition through a selection or vote.',
+        'WIN/RTRN': 'Won the returning LaLaPaRuZa and rejoined the competition.',
+        CUT: 'Did not qualify for the All Winners finale after the star ranking and tie-breakers.',
+        BLCK: 'Cannot earn stars in the affected episode. The placement still counts toward PPE.',
+        WINNER: "Won the season and the title of the Philippines' Next Drag Superstar.",
+        RUNNERUP: 'Finished the season as the first runner-up.',
+        FINALIST: 'Qualified for the grand finale.',
+        GUEST: 'Performed as a guest without earning additional PPE points or stars.'
+      };
+      const items = [...Object.keys(E.PPE), 'RUN', 'RET', 'WIN/RTRN'].map(status => ({ status, description: descriptions[status] }));
+      if (allWinners) items.push(
+        { status: 'CUT', description: descriptions.CUT },
+        { status: 'BLCK', description: descriptions.BLCK },
+        { status: 'WIN', blocked: true, description: 'Won the Lip Sync For The Win, but received no stars because the block was active.' },
+        { status: 'TOP2', blocked: true, description: 'Made the top two, but received no star because the block was active.' }
+      );
+      const known = new Set(items.map(item => `${item.status}:${item.label || ''}`));
+      for (const ep of s.episodes) for (const queen of s.queens) {
+        const placement = E.trackPlacement(ep, queen.id);
+        const key = `${placement.status}:${placement.label || ''}`;
+        if (!placement.status || placement.status === 'LOST-RND' || known.has(key) || placement.status === 'CUT' && !allWinners) continue;
+        let description = descriptions[placement.status];
+        if (placement.status === 'WIN-RND') description = 'Won this round of the survival LaLaPaRuZa and became safe. A bye also advances a queen without a match.';
+        if (placement.status === 'WIN-LAST-BTM2') description = 'Won the final survival lip sync and stayed in the competition with a Bottom 2 placement.';
+        if (!description) continue;
+        known.add(key);
+        items.push({ status: placement.status, label: placement.label, description });
+      }
+      return items;
+    }
+    function trackLegend() {
+      return `<div class="sim-track-legend" role="group" aria-label="Track Record Legend">${legendItems().map((item, index) => `<button type="button" class="sim-legend-trigger" data-legend="${index}" aria-label="${esc(item.label || (item.status === 'TOP2' ? 'TOP 2' : item.status))}${item.blocked ? '/BLCK' : ''}: Show Description">${badge(item.status, item.blocked, item.label).replace(/ title="[^"]*"/g, '')}</button>`).join('')}</div>`;
+    }
+    function bindLegends() {
+      const buttons = [...content.querySelectorAll('[data-legend]')];
+      if (!buttons.length) return;
+      const items = legendItems();
+      const page = content.querySelector('.sim-page');
+      const events = new AbortController();
+      const on = (target, type, listener, options = {}) => target?.addEventListener(type, listener, { ...options, signal: events.signal });
+      let panel = null, anchor = null, pinned = false, observer = null, hideTimer = null, animationFrame = 0, focusFrame = 0;
+      const cancelHide = () => { clearTimeout(hideTimer); hideTimer = null; };
+      const hide = () => {
+        cancelHide();
+        cancelAnimationFrame(animationFrame);
+        cancelAnimationFrame(focusFrame);
+        animationFrame = 0;
+        focusFrame = 0;
+        observer?.disconnect();
+        observer = null;
+        anchor?.removeAttribute('aria-describedby');
+        panel?.remove();
+        panel = null;
+        anchor = null;
+        pinned = false;
+      };
+      const position = () => {
+        if (!panel || !anchor?.isConnected) { hide(); return; }
+        const viewport = window.visualViewport;
+        const screenLeft = viewport?.offsetLeft || 0, screenTop = viewport?.offsetTop || 0;
+        const screenRight = screenLeft + (viewport?.width || window.innerWidth), screenBottom = screenTop + (viewport?.height || window.innerHeight);
+        const bounds = shell.getBoundingClientRect(), pageBounds = page.getBoundingClientRect(), button = anchor.getBoundingClientRect();
+        const leftEdge = Math.max(screenLeft, bounds.left, pageBounds.left) + 8, rightEdge = Math.min(screenRight, bounds.right, pageBounds.right) - 8;
+        const topEdge = Math.max(screenTop, bounds.top, pageBounds.top) + 8, bottomEdge = Math.min(screenBottom, bounds.bottom, pageBounds.bottom) - 8;
+        if (rightEdge <= leftEdge || bottomEdge <= topEdge || button.bottom < topEdge || button.top > bottomEdge || button.right < leftEdge || button.left > rightEdge) { hide(); return; }
+        panel.style.maxWidth = `${rightEdge - leftEdge}px`;
+        panel.style.maxHeight = `${bottomEdge - topEdge}px`;
+        const rect = panel.getBoundingClientRect();
+        const above = button.top - rect.height - 10;
+        const top = above >= topEdge ? above : button.bottom + 10 + rect.height <= bottomEdge ? button.bottom + 10 : Math.max(topEdge, Math.min(above, bottomEdge - rect.height));
+        panel.style.left = `${Math.max(leftEdge, Math.min(button.left + (button.width - rect.width) / 2, rightEdge - rect.width))}px`;
+        panel.style.top = `${top}px`;
+        panel.style.visibility = 'visible';
+      };
+      const reposition = () => {
+        if (!panel || animationFrame) return;
+        animationFrame = requestAnimationFrame(() => { animationFrame = 0; position(); });
+      };
+      const scheduleHide = () => {
+        cancelHide();
+        hideTimer = setTimeout(() => {
+          if (!pinned && document.activeElement !== anchor && !panel?.matches(':hover') && !anchor?.matches(':hover')) hide();
+        }, 140);
+      };
+      const show = button => {
+        cancelHide();
+        const item = items[Number(button.dataset.legend)];
+        if (!item) return;
+        if (anchor !== button) { anchor?.removeAttribute('aria-describedby'); pinned = false; }
+        anchor = button;
+        if (!panel) {
+          panel = document.createElement('div');
+          panel.id = 'sim-legend-description';
+          panel.className = 'sim-legend-tooltip';
+          panel.setAttribute('role', 'tooltip');
+          panel.style.visibility = 'hidden';
+          content.querySelector('.sim-app').append(panel);
+          on(panel, 'pointerenter', cancelHide);
+          on(panel, 'pointerleave', scheduleHide);
+          if (typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(reposition);
+            observer.observe(panel);
+            observer.observe(shell);
+          }
+        }
+        panel.innerHTML = `${badge(item.status, item.blocked, item.label).replace(/ title="[^"]*"/g, '')}<p>${esc(item.description)}</p>`;
+        anchor.setAttribute('aria-describedby', panel.id);
+        position();
+      };
+      buttons.forEach(button => {
+        on(button, 'pointerenter', event => { if (event.pointerType !== 'touch') show(button); });
+        on(button, 'pointerleave', scheduleHide);
+        on(button, 'focus', () => {
+          cancelAnimationFrame(focusFrame);
+          focusFrame = requestAnimationFrame(() => { focusFrame = 0; if (document.activeElement === button) show(button); });
+        });
+        on(button, 'blur', event => { if (anchor === button && !panel?.contains(event.relatedTarget)) hide(); });
+        on(button, 'click', () => {
+          if (anchor === button && pinned) { hide(); return; }
+          show(button);
+          pinned = true;
+        });
+      });
+      on(document, 'pointerdown', event => {
+        if (panel && !panel.contains(event.target) && !event.target.closest?.('[data-legend]')) hide();
+      });
+      on(document, 'keydown', event => {
+        if (panel && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); hide(); }
+      }, { capture: true });
+      on(page, 'scroll', reposition, { passive: true });
+      on(window, 'resize', reposition, { passive: true });
+      on(window.visualViewport, 'resize', reposition, { passive: true });
+      on(window.visualViewport, 'scroll', reposition, { passive: true });
+      shell.disposeLegends = () => { hide(); events.abort(); };
+    }
     function trackRecord() {
       const ranks = seasonRanks(s);
       const order = (s.status === 'complete' ? s.standings : [...s.active, ...[...s.eliminated].reverse()]).filter(id => s.introducedIds.includes(id));
-      return `<div class="sim-table-scroll" tabindex="0" aria-label="Season's Track Record; scroll horizontally"><table class="sim-track${s.options.season === 'All Winners' ? ' is-all-winners' : ''}"><caption>Season's track record and points per episode</caption><thead><tr><th scope="col" class="sim-rank-column">Rank</th><th scope="col" class="sim-queen-column text-center">Queen</th>${s.episodes.map((ep, i) => `<th scope="col" class="sim-episode-column"><button type="button" data-history="${i}" title="${esc(ep.title)}"><span>EP ${ep.number}</span><small>${esc(ep.title)}</small></button></th>`).join('')}<th scope="col">PPE</th>${s.options.season === 'All Winners' ? '<th scope="col">Stars</th>' : ''}</tr></thead><tbody>${order.map(id => `<tr><td class="sim-rank-column"><span class="sim-rank ${ranks[id] ? '' : 'is-pending'}">${rankLabel(ranks[id], ranks)}</span></td><th scope="row" class="sim-queen-column">${identity(id)}</th>${s.episodes.map(ep => trackCell(ep, id)).join('')}<td class="sim-ppe">${E.ppe(s, id).toFixed(2)}</td>${s.options.season === 'All Winners' ? `<td class="sim-ppe">${s.stars[id]}</td>` : ''}</tr>`).join('')}</tbody></table></div><div class="sim-track-legend">${Object.keys(E.PPE).map(status => badge(status)).join('')}${badge('RUN')}${badge('RET')}${badge('WIN/RTRN')}${badge('CUT')}${s.options.season === 'All Winners' ? '<span class="sim-status is-blocked" title="Blocked This Episode; no star can be earned">BLCK</span>' : ''}</div>`;
+      return `<div class="sim-table-scroll" tabindex="0" aria-label="Season's Track Record; scroll horizontally"><table class="sim-track${s.options.season === 'All Winners' ? ' is-all-winners' : ''}"><caption>Season's track record and points per episode</caption><thead><tr><th scope="col" class="sim-rank-column">Rank</th><th scope="col" class="sim-queen-column text-center">Queen</th>${s.episodes.map((ep, i) => `<th scope="col" class="sim-episode-column"><button type="button" data-history="${i}" title="${esc(ep.title)}"><span>EP ${ep.number}</span><small>${esc(ep.title)}</small></button></th>`).join('')}<th scope="col">PPE</th>${s.options.season === 'All Winners' ? '<th scope="col">Stars</th>' : ''}</tr></thead><tbody>${order.map(id => `<tr><td class="sim-rank-column"><span class="sim-rank ${ranks[id] ? '' : 'is-pending'}">${rankLabel(ranks[id], ranks)}</span></td><th scope="row" class="sim-queen-column">${identity(id)}</th>${s.episodes.map(ep => trackCell(ep, id)).join('')}<td class="sim-ppe">${E.ppe(s, id).toFixed(2)}</td>${s.options.season === 'All Winners' ? `<td class="sim-ppe">${s.stars[id]}</td>` : ''}</tr>`).join('')}</tbody></table></div>${trackLegend()}`;
     }
     function lipSyncHistoryTable() {
       const rows = s.episodes.flatMap(ep => ep.lipSyncs.map(match => ({ ep, match })));
@@ -749,6 +896,8 @@
       return `<div class="sim-scene sim-stage" aria-hidden="true"><div class="sim-stage-wall"><div class="led-tiles led-center"></div><div class="led-tiles led-left"></div><div class="led-tiles led-right"></div><span class="light-strip sim-stage-strip is-left"></span><span class="light-strip sim-stage-strip is-right"></span></div><span class="sim-stage-spot is-left"></span><span class="sim-stage-spot is-right"></span><div class="disco sim-stage-disco"></div><div class="sim-stage-door"><span></span><i></i><b class="sim-stage-door-seam"></b></div><div class="sim-stage-floor">${stageFloor('sim-stage-floor-fade').replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMin slice"')}</div><div class="sim-stage-apron"></div><div class="sim-stage-footlights d-flex justify-content-between align-items-end">${Array.from({length:7},()=>'<span class="front-light"></span>').join('')}</div></div>`;
     }
     function render(focusTitle = true, keepScroll = false) {
+      shell.disposeLegends?.();
+      shell.disposeLegends = null;
       shell.disposePlayers?.();
       shell.disposePlayers = null;
       shell.disposeLipSync?.();
@@ -813,6 +962,7 @@
 
       content.querySelectorAll('[name="returning-queen"]').forEach(input => input.addEventListener('change', () => { s.returnChoice = input.value; persist(); content.querySelector('[data-sim-next]').disabled = false; }));
       bindExtras();
+      bindLegends();
       bindSpotifyPlayers();
       if (view === 'relationships') bindRelationships();
       if (liveLipSync) bindLipSync(ep);
@@ -871,7 +1021,7 @@
     const overlay = document.createElement('div'); overlay.className = 'entrance-overlay';
     overlay.innerHTML = `<section class="entrance-shell" role="dialog" aria-modal="true" aria-label="Resume season"><button type="button" class="entrance-close options-close" aria-label="Close simulator">${icon('x')}</button><div class="entrance-content"></div><p class="visually-hidden entrance-live" aria-live="polite" aria-atomic="true"></p></section>`;
     document.body.append(overlay); const previous = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    const close = () => { overlay.querySelector('.entrance-shell').disposePlayers?.(); overlay.querySelector('.entrance-shell').disposeAward?.(); overlay.querySelector('.entrance-shell').disposeLipSync?.(); overlay.querySelector('.entrance-shell').disposeEntrance?.(); overlay.querySelector('.entrance-shell').disposeRelationships?.(); document.body.style.overflow = previous; document.removeEventListener('keydown', key); overlay.remove(); document.documentElement.dataset.theme = app.theme; if (trigger?.isConnected) trigger.focus({ preventScroll: true }); else document.querySelector("[data-start]")?.focus({ preventScroll: true }); };
+    const close = () => { overlay.querySelector('.entrance-shell').disposeLegends?.(); overlay.querySelector('.entrance-shell').disposePlayers?.(); overlay.querySelector('.entrance-shell').disposeAward?.(); overlay.querySelector('.entrance-shell').disposeLipSync?.(); overlay.querySelector('.entrance-shell').disposeEntrance?.(); overlay.querySelector('.entrance-shell').disposeRelationships?.(); document.body.style.overflow = previous; document.removeEventListener('keydown', key); overlay.remove(); document.documentElement.dataset.theme = app.theme; if (trigger?.isConnected) trigger.focus({ preventScroll: true }); else document.querySelector("[data-start]")?.focus({ preventScroll: true }); };
     const key = event => { if (event.key === 'Escape') { close(); return; } if (event.key === 'Tab') { const all = [...overlay.querySelectorAll('button:not(:disabled), a[href], input, [tabindex="0"], iframe')].filter(el => el.getClientRects().length); if (event.shiftKey && document.activeElement === all[0]) { event.preventDefault(); all.at(-1)?.focus(); } else if (!event.shiftKey && document.activeElement === all.at(-1)) { event.preventDefault(); all[0]?.focus(); } } };
     document.addEventListener('keydown', key); overlay.querySelector('.entrance-close').addEventListener('click', close);
     app.race = launch(state, overlay.querySelector('.entrance-content'), overlay.querySelector('.entrance-shell'), close);
