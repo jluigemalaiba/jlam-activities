@@ -598,7 +598,7 @@ const queens = queenRoster.map((queen) => ({
   id: `s${queen.season}-${slug(queen.name)}`,
 }));
 const app = {
-  options: { premiere: "Normal Premiere", season: "Regular", returning: "None", finale: "Top 4", doubleShantay: "None", doubleSashay: "None", ...read("drph-options", {}) },
+  options: window.DRSeason.normalizeOptions(read("drph-options", {})),
   theme: read("drph-theme", "flag"),
   castIds: read("drph-cast", []),
   customs: read("drph-customs", []),
@@ -906,7 +906,7 @@ function library() {
     ["sr1", "SR Season 1"],
     ...(app.customs.length ? [["custom", "Custom"]] : []),
   ];
-  return `<section id="library" class="library"><div class="carpet"><div class="carpet-vignette"></div><div class="carpet-head"><h2 class="h-section font-display carpet-title">The <span class="text-outline text-c3">Queens</span></h2><p class="carpet-lede">Every queen from Drag Race Philippines Season 1 to 4 and Slaysian Royale Season 1. Add them one by one, or grab a whole season.</p></div></div><div class="library-controls"><div class="filter-scroller">${filters.map(([id, label]) => `<button data-filter="${id}" class="filter-chip ${app.filter === id ? "is-on" : ""}"><span class="panel filter-chip-badge">${id === "all" ? icon("grid", "icon-sm") : id === "custom" ? "C" : id === "sr1" ? "SR" : id}</span><span>${label}</span></button>`).join("")}</div><label class="search-pill">${icon("search")}<input id="search" value="${esc(app.query)}" placeholder="Search queens…" class="search-input"></label><div class="sort-toggle"><button data-sort="chrono" class="${app.sort === "chrono" ? "is-on" : ""}">Chronological</button><button data-sort="az" class="${app.sort === "az" ? "is-on" : ""}">A–Z</button></div></div><div id="queen-groups"></div></section>`;
+  return `<section id="library" class="library"><div class="carpet"><div class="carpet-vignette"></div><div class="carpet-head"><h2 class="h-section font-display carpet-title">The <span class="text-outline text-c3">Queens</span></h2><p class="carpet-lede">Every queen from Drag Race Philippines Season 1 to 4 and Slaysian Royale Season 1. Add them one by one, or grab a whole season.</p></div></div><div class="library-controls"><div class="filter-scroller">${filters.map(([id, label]) => `<button data-filter="${id}" class="filter-chip ${app.filter === id ? "is-on" : ""}"><span class="panel filter-chip-badge">${id === "all" ? icon("grid", "icon-sm") : id === "custom" ? "C" : id === "sr1" ? "SR" : id}</span><span>${label}</span></button>`).join("")}</div><div class="library-search-tools d-flex flex-nowrap align-items-center gap-2" tabindex="0" role="group" aria-label="Search and sort queens"><label class="search-pill">${icon("search")}<input aria-label="Search queens" id="search" value="${esc(app.query)}" placeholder="Search queens…" class="search-input"></label><div class="sort-toggle"><button data-sort="chrono" class="${app.sort === "chrono" ? "is-on" : ""}">Chronological</button><button data-sort="az" class="${app.sort === "az" ? "is-on" : ""}">A–Z</button></div></div></div><div id="queen-groups"></div></section>`;
 }
 function hasCurrentSeason() {
   const season = read("drph-season", null);
@@ -1236,10 +1236,23 @@ const optionGroups = [
   ["doubleSashay", "Double Sashay", ["None", "Double Sashay"]],
 ];
 function openOptions(trigger) {
+  let draft = window.DRSeason.normalizeOptions(app.options);
   const overlay = document.createElement("div");
   overlay.className = "options-overlay";
-  overlay.innerHTML = `<div class="options-frame vanity-frame" role="dialog" aria-modal="true" aria-labelledby="options-title"><div class="options-glass"><div class="options-scroll"><header class="options-header"><div><span class="options-eyebrow">EDIT OPTIONS</span><h2 id="options-title">Set the stage<span>!</span></h2><p>Choose the rules for your season!</p></div><button type="button" class="options-close" aria-label="Close settings">${icon("x")}</button></header><form class="options-form">${optionGroups.map(([key, title, values], index) => `<fieldset class="options-group"><legend><span>0${index + 1}</span> ${title}</legend><div class="options-choices">${values.map((value) => `<label class="options-choice"><input type="radio" name="${key}" value="${esc(value)}" ${app.options[key] === value ? "checked" : ""}><span>${esc(value)}<i aria-hidden="true"></i></span></label>`).join("")}</div></fieldset>`).join("")}<div class="options-actions"><button type="button" class="options-cancel">Cancel</button><button type="submit" class="options-save">Save settings ${icon("check", "icon-sm")}</button></div></form></div></div></div>`;
+  overlay.innerHTML = `<div class="options-frame vanity-frame" role="dialog" aria-modal="true" aria-labelledby="options-title"><div class="options-glass"><div class="options-scroll"><header class="options-header"><div><span class="options-eyebrow">EDIT OPTIONS</span><h2 id="options-title">Set the stage<span>!</span></h2><p>Choose the rules for your season!</p></div><button type="button" class="options-close" aria-label="Close settings">${icon("x")}</button></header><form class="options-form">${optionGroups.map(([key, title, values], index) => `<fieldset class="options-group"><legend><span>0${index + 1}</span> ${title}</legend><div class="options-choices">${values.map((value) => `<label class="options-choice"><input type="radio" name="${key}" value="${esc(value)}" ${draft[key] === value ? "checked" : ""}><span>${esc(value)}<i aria-hidden="true"></i></span></label>`).join("")}</div></fieldset>`).join("")}<div class="options-actions"><button type="button" class="options-cancel">Cancel</button><button type="submit" class="options-save">Save settings ${icon("check", "icon-sm")}</button></div></form></div></div></div>`;
   document.body.append(overlay);
+  const form = overlay.querySelector('form');
+  const syncOptions = () => {
+    draft = window.DRSeason.normalizeOptions({ ...draft, ...Object.fromEntries(new FormData(form)) });
+    form.querySelectorAll('input[type="radio"]').forEach(input => {
+      input.checked = draft[input.name] === input.value;
+      input.disabled = !window.DRSeason.optionAllowed(draft.season, input.name, input.value);
+      const label = input.closest('.options-choice');
+      label.title = input.disabled ? input.name === 'premiere' ? 'All Winners is already non-elimination.' : input.name === 'returning' ? 'Available in Regular and Lipsync For Your Legacy.' : 'Available in Regular only.' : '';
+    });
+  };
+  form.addEventListener('change', syncOptions);
+  syncOptions();
   const frame = overlay.querySelector(".options-frame");
   const renderBulbs = () => {
     const { width, height } = frame.getBoundingClientRect();
@@ -1259,7 +1272,7 @@ function openOptions(trigger) {
   const onKey = (event) => { if (event.key === "Escape") close(); };
   document.addEventListener("keydown", onKey);
   overlay.addEventListener("click", (event) => { if (event.target === overlay || event.target.closest(".options-close, .options-cancel")) close(); });
-  overlay.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); const data = new FormData(event.currentTarget); optionGroups.forEach(([key]) => { app.options[key] = data.get(key); }); save(); close(); toast("Season settings saved!"); });
+  form.addEventListener("submit", (event) => { event.preventDefault(); syncOptions(); app.options = { ...draft }; save(); close(); toast("Season settings saved!"); });
   overlay.querySelector(".options-close").focus();
 }
 function shuffleEntranceCast(queens) {
@@ -1271,6 +1284,7 @@ function shuffleEntranceCast(queens) {
   return order;
 }
 function createEntranceSession(queens, options) {
+  options = window.DRSeason.normalizeOptions(options);
   const order = shuffleEntranceCast(queens);
   return {
     options: { ...options },
@@ -1321,6 +1335,7 @@ function startRace() {
   document.body.style.overflow = "hidden";
   const close = () => {
     shell.disposeEntrance?.();
+    shell.disposePlayers?.();
     shell.disposeLipSync?.();
     shell.disposeAward?.();
     shell.disposeRelationships?.();
@@ -1418,7 +1433,7 @@ function playEntranceSession(session, content, shell, onComplete, onProgress = (
     const group = session.groups[session.groupIndex];
     content.querySelector(".entrance-progress").textContent = `${session.arrived.length} / ${session.groups[session.groupIndex].length} queens in the room`;
     content.querySelector(".entrance-premiere-label").textContent = session.groups.length > 1
-      ? `Premiere ${session.groupIndex + 1} of 2 | ${session.options.premiere.includes("Non-Elimination") ? "Non-elimination" : "Split premiere"}`
+      ? `Premiere ${session.groupIndex + 1} of 2 | ${session.options.premiere.includes("Non-Elimination") ? "Non-elimination" : "Split Premiere"}`
       : session.options.premiere;
     content.querySelector(".entrance-counter").textContent = `${String(session.queenIndex + 1).padStart(2, "0")} / ${String(group.length).padStart(2, "0")}`;
   };

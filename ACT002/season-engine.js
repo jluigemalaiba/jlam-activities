@@ -8,6 +8,25 @@
     doubleShantay: ['None', 'Double Shantay'],
     doubleSashay: ['None', 'Double Sashay'],
   };
+  function optionAllowed(season, key, value) {
+    if (!FORMATS[key]?.includes(value)) return false;
+    if (season === 'All Winners' && key === 'premiere' && value.includes('Non-Elimination')) return false;
+    if (season === 'All Winners' && key === 'returning' && value !== 'None') return false;
+    if (season !== 'Regular' && ['doubleShantay', 'doubleSashay'].includes(key) && value !== 'None') return false;
+    return true;
+  }
+  function normalizeOptions(options = {}) {
+    const normalized = Object.fromEntries(Object.entries(FORMATS).map(([key, values]) => [key, values.includes(options?.[key]) ? options[key] : values[0]]));
+    if (normalized.season === 'All Winners') {
+      normalized.premiere = normalized.premiere.replace(' (Non-Elimination)', '');
+      normalized.returning = 'None';
+    }
+    if (normalized.season !== 'Regular') {
+      normalized.doubleShantay = 'None';
+      normalized.doubleSashay = 'None';
+    }
+    return normalized;
+  }
   const PPE = { WIN: 5, TOP2: 4.5, HIGH: 4, SAFE: 3, LOW: 2, BTM2: 1, ELIM: 0 };
   const RELATIONSHIPS = [
     { id: 'showmance', label: 'Showmance', short: 'Show', score: 90, min: 75 },
@@ -96,7 +115,8 @@
     { id: 'improv', label: 'Improv / Hosting', min: 3, skill: 'comedy', titles: ['Chika Hotline Live', 'Good Morning, Mga Beks!'], brief: 'Host an unpredictable live segment and turn every surprise into a punchline.' },
     { id: 'lalaparuza', label: 'LaLaPaRuZa', min: 8, skill: 'lipsync', titles: ['LaLaPaRuZa: Todo Na Twooh!'], brief: 'A survival lip-sync tournament. Match winners become safe; losing queens continue until the final elimination lip sync.' },
   ];
-  const CELEBRITIES = ['Regine Velasquez', 'Kris Aquino', 'Vice Ganda', 'Nora Aunor', 'Vilma Santos', 'Jessica Soho', 'Melai Cantiveros', 'Ruffa Gutierrez', 'Maricel Soriano', 'Dolly Parton', 'Cher', 'Lady Gaga', 'Sharon Cuneta', 'Sarah Geronimo', 'Marian Rivera', 'Heart Evangelista', 'Lea Salonga', 'Anne Curtis', 'Ai-Ai delas Alas', 'Jolina Magdangal', 'KZ Tandingan', 'Moira Dela Torre', 'Regine Tolentino', 'Aga Muhlach', 'Piolo Pascual', 'John Lloyd Cruz', 'Coco Martin', 'Dingdong Dantes', 'Sam Milby', 'James Reid', 'Daniel Padilla', 'Enchong Dee', 'Jericho Rosales', 'Alden Richards', 'Billy Crawford', 'Gary Valenciano', 'Ogie Alcasid', 'Martin Nievera', 'Jaya', 'Zsa Zsa Padilla', 'Kyla', 'Jona', 'Yeng Constantino', 'Moira Dela Torre', 'Regine Velasquez-Alcasid', 'Sarah Geronimo-Guidicelli', 'Lea Salonga', 'Anne Curtis-Smith', 'Ai-Ai delas Alas', 'Jolina Magdangal-Escueta', 'KZ Tandingan', 'Moira Dela Torre', 'Regine Tolentino'];
+  const CELEBRITIES = ["Regine Velasquez", "Kris Aquino", "Vice Ganda", "Nora Aunor", "Vilma Santos", "Jessica Soho", "Melai Cantiveros", "Ruffa Gutierrez", "Maricel Soriano", "Dolly Parton", "Cher", "Lady Gaga", "Sharon Cuneta", "Sarah Geronimo", "Marian Rivera", "Heart Evangelista", "Lea Salonga", "Anne Curtis", "Ai-Ai delas Alas", "Jolina Magdangal", "KZ Tandingan", "Moira Dela Torre", "Regine Tolentino", "Aga Muhlach", "Piolo Pascual", "John Lloyd Cruz", "Coco Martin", "Dingdong Dantes", "Sam Milby", "James Reid", "Daniel Padilla", "Enchong Dee", "Jericho Rosales", "Alden Richards", "Billy Crawford", "Gary Valenciano", "Ogie Alcasid", "Martin Nievera", "Jaya", "Zsa Zsa Padilla", "Kyla", "Jona", "Yeng Constantino", "Rufa Mae Quinto", "Eugene Domingo", "Pokwang", "Gina Pare\u00f1o", "Chanda Romero", "Cherry Pie Picache", "Angelica Panganiban", "Angel Locsin", "Bea Alonzo", "Mimiyuuuh", "Sassa Gurl", "Pio Dumayas"];
+  const CELEBRITY_ALIASES = {"Regine Velasquez-Alcasid": "Regine Velasquez", "Sarah Geronimo-Guidicelli": "Sarah Geronimo", "Anne Curtis-Smith": "Anne Curtis", "Jolina Magdangal-Escueta": "Jolina Magdangal"};
   const RUNWAYS = [
     'Terno After Midnight', 'Pearlas ng Pilipinas', 'Jeepney Jewel Box', 'Neon sa Kanto',
     'Flores de Mayo Fantasy', 'Barong, But Make It Drag', 'Filipiniana of the Future', 'Sampaguita Eleganza',
@@ -112,12 +132,27 @@
     const theme = pick(s, available);
     return { runwayTheme: theme, runway: design ? `${theme} Ball: Hometown Muse / Fiesta After Dark / Made in the Werk Room` : theme };
   }
-  const ROLES = ['The Terminal Diva', 'The Mayor of Glam', 'The Lost Heiress', 'The Karaoke Queen', 'The Fierce Conductor', 'The Beauty Queen Next Door', 'The Tindera of Dreams', 'The Chismosa Narrator', 'The Disco Auntie', 'The Pageant Coach', 'The Secret Superstar', 'The Midnight Dancer', 'The Glam Inspector', 'The Heartbroken Host', 'The Festival Muse', 'The Rookie Diva', 'The Reunion Singer', 'The Royal Stylist', 'The Hometown Hero', 'The Last Passenger'];
+  const ROLES = ["The Terminal Diva", "The Mayor of Glam", "The Lost Heiress", "The Karaoke Queen", "The Fierce Conductor", "The Beauty Queen Next Door", "The Tindera of Dreams", "The Chismosa Narrator", "The Disco Auntie", "The Pageant Coach", "The Secret Superstar", "The Midnight Dancer", "The Glam Inspector", "The Heartbroken Host", "The Festival Muse", "The Rookie Diva", "The Reunion Singer", "The Royal Stylist", "The Hometown Hero", "The Last Passenger", "The Runaway Bride", "The Beauty-Parlor Owner", "The Barangay Announcer", "The Pop-Star Rival"];
   const GIRL_GROUP_TEAMS = {
-    'Bida Ka, Beks': ['La Bida Loca', 'Bida-bits'],
-    'A Round of Haplos': ['Haplashhh', 'Pa-kwak'],
-    'Alarma!': ['Girlaloos', 'Wembewem'],
-  };
+  "Bida Ka, Beks": [
+    "La Bida Loca",
+    "Bida-bits",
+    "Bida-Bida",
+    "Baby Sturzz"
+  ],
+  "A Round of Haplos": [
+    "Haplashhh",
+    "Pa-kwak",
+    "Touch Me Nut",
+    "RampamPam"
+  ],
+  "Alarma!": [
+    "Girlaloos",
+    "Wembewem",
+    "WengWeng",
+    "Kweenacha"
+  ]
+};
   function girlGroupTeams(title) {
     const key = Object.keys(GIRL_GROUP_TEAMS).find(key => key.toLowerCase().replace(/[^a-z]/g, '') === title.toLowerCase().replace(/[^a-z]/g, ''));
     return GIRL_GROUP_TEAMS[key] || GIRL_GROUP_TEAMS['Bida Ka, Beks'];
@@ -204,7 +239,7 @@
   function wins(s, id) { return s.episodes.filter(e => e.kind === 'competition' && e.placements[id] === 'WIN').length; }
   function createSeason(cast, options, seed = Date.now()) {
     if (!Array.isArray(cast) || cast.length < 4 || cast.length > 20 || new Set(cast.map(q => q.id)).size !== cast.length) throw new Error('Choose 4 to 20 different queens.');
-    const normalized = Object.fromEntries(Object.entries(FORMATS).map(([k, values]) => [k, values.includes(options[k]) ? options[k] : values[0]]));
+    const normalized = normalizeOptions(options);
     const s = { version: 1, rng: (seed >>> 0) || 1234567, seed, options: normalized, queens: cast.map(q => ({ ...q })), active: cast.map(q => q.id), eliminated: [], episodes: [], current: null, relationships: {}, initialRelationships: {}, stars: {}, blocked: null, coreDone: [], readingDone: false, returnDone: false, status: 'playing', uiStep: 'relationships', usedSongs: [], winner: null, missCongeniality: null, mcVotes: [], standings: [], competitionCount: 0, girlGroupPerformed: [] };
     s.finaleSize = normalized.finale === 'Top 3' ? 3 : 4;
     s.groups = normalized.premiere.startsWith('Double') ? [s.active.slice(0, Math.ceil(s.active.length / 2)), s.active.slice(Math.ceil(s.active.length / 2))] : [s.active.slice()];
@@ -499,16 +534,34 @@
     ep.mini.reading = true;
     ep.mini.reads = readers.map((id, index) => ({ id, target: readers[(index + 1) % readers.length], line: lines[index] }));
   }
+  function eligibleChallenges(s, ids) {
+    return CHALLENGES.filter(c => ids.length >= c.min && (!c.max || ids.length <= c.max || (c.id === 'girlgroup' && s.options.season === 'All Winners' && !s.coreDone.includes('girlgroup'))) && (s.options.season === 'Regular' || c.id !== 'lalaparuza'));
+  }
   function scheduleChallenge(s, ids, split) {
-    if (split) return CHALLENGES.find(c => c.id === 'talent');
-    const remaining = CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id) && ids.length >= c.min && (!c.max || ids.length <= c.max));
-    const tight = remaining.filter(c => c.min >= 8);
-    if (tight.length) return tight.find(c => c.id === 'girlgroup') || pick(s, tight);
-    if (remaining.length) return pick(s, remaining);
-    let eligible = CHALLENGES.filter(c => ids.length >= c.min && (!c.max || ids.length <= c.max));
-    if (s.options.season !== 'Regular') eligible = eligible.filter(c => c.id !== 'lalaparuza');
-    const last = s.episodes.filter(e => e.kind === 'competition').at(-1)?.challenge.id;
-    return pick(s, eligible.filter(c => c.id !== last).length ? eligible.filter(c => c.id !== last) : eligible);
+    const episodes = s.episodes.filter(ep => ep.kind === 'competition');
+    const used = new Set(episodes.map(ep => ep.challenge.id));
+    const eligible = eligibleChallenges(s, ids);
+    if (split && s.competitionCount === 0 && !used.has('talent')) return eligible.find(c => c.id === 'talent');
+    const unused = eligible.filter(c => !used.has(c.id));
+    const pending = unused.filter(c => c.core && !s.coreDone.includes(c.id));
+    const tight = pending.filter(c => c.min >= 8);
+    if (tight.length) return pick(s, tight);
+    if (pending.length) return pick(s, pending);
+    if (unused.length) return pick(s, unused);
+    const unfinished = eligible.filter(c => c.core && !s.coreDone.includes(c.id));
+    if (unfinished.length) return pick(s, unfinished);
+    const last = episodes.at(-1)?.challenge.id;
+    const choices = eligible.filter(c => c.id !== last);
+    const candidates = choices.length ? choices : eligible;
+    const counts = candidates.map(c => ({ challenge: c, count: episodes.filter(ep => ep.challenge.id === c.id).length }));
+    const lowest = Math.min(...counts.map(row => row.count));
+    return pick(s, counts.filter(row => row.count === lowest)).challenge;
+  }
+  function challengeTitle(s, challenge) {
+    const previous = s.episodes.filter(ep => ep.challenge?.id === challenge.id).map(ep => ep.title);
+    const unused = challenge.titles.filter(title => !previous.includes(title));
+    const choices = challenge.titles.filter(title => title !== previous.at(-1));
+    return pick(s, unused.length ? unused : choices.length ? choices : challenge.titles);
   }
   const CHALLENGE_ASSIGNMENTS = {
   "acting": [
@@ -531,7 +584,11 @@
     "The Protective Grandmother",
     "The Rival Actress",
     "The Family Doctor",
-    "The Surprise Benefactor"
+    "The Surprise Benefactor",
+    "The Pageant Organizer",
+    "The Estranged Father",
+    "The Late-Night Radio Host",
+    "The Suspicious Landlord"
   ],
   "advert": [
     "Sampaguita Setting Spray",
@@ -553,7 +610,11 @@
     "Santacruzan Sunscreen",
     "Manila Midnight Eyeliner",
     "Banig Beauty Bag",
-    "Birit Lip Liner"
+    "Birit Lip Liner",
+    "Calamansi Cuticle Oil",
+    "Terno Travel Steamer",
+    "Bayanihan Body Shimmer",
+    "Purok Powder Puff"
   ],
   "design": [
     "Woven-Paper Terno",
@@ -575,7 +636,11 @@
     "Plastic-Flower Opera Coat",
     "Cardboard Terno Sleeves",
     "Bottle-Label Ruffle Skirt",
-    "Scrap-Fabric Train"
+    "Scrap-Fabric Train",
+    "Sinamay Fan Skirt",
+    "Foil Sarimanok Cape",
+    "Coffee-Sachet Opera Gloves",
+    "Paper-Lace Barong Coat"
   ],
   "makeover": [
     "House of Sampaguita",
@@ -597,7 +662,11 @@
     "The Divisoria Divas",
     "House of Mutya",
     "The Dalisay Dolls",
-    "The Sari-Sari Sisters"
+    "The Sari-Sari Sisters",
+    "House of Amihan",
+    "The Harana Honeys",
+    "House of Habagat",
+    "The Reyna Sisters"
   ],
   "dance": [
     "Fiesta Opening Number",
@@ -619,7 +688,11 @@
     "Sunset Beach Routine",
     "Pop-Star Dance Practice",
     "Neon Kanto Footwork",
-    "Grand Finale Eight-Count"
+    "Grand Finale Eight-Count",
+    "Bamboo-Pole Footwork",
+    "Parol Lantern Formation",
+    "School-Reunion Dance-Off",
+    "Barrio Disco Finale"
   ],
   "talent": [
     "Live Vocals",
@@ -641,7 +714,11 @@
     "Comedy Cooking Demo",
     "Ukulele Serenade",
     "Theatrical Lip Sync",
-    "Ballroom Showcase"
+    "Ballroom Showcase",
+    "Shadow-Puppet Storytelling",
+    "Beatbox and Rap",
+    "Violin and Dance",
+    "Comedy Ventriloquism"
   ],
   "improv": [
     "Barangay Advice Hotline",
@@ -663,7 +740,11 @@
     "Ukay-Ukay Fashion Report",
     "Neighborhood Talent Search",
     "Commuter Complaint Hotline",
-    "The Surprise Guest Interview"
+    "The Surprise Guest Interview",
+    "The Lost Balikbayan Box",
+    "The Overbooked Resort Desk",
+    "Fiesta Cooking Commentary",
+    "The Barangay Radio Quiz"
   ],
   "roast": [
     "The Opening Monologue",
@@ -685,22 +766,133 @@
     "The Rehearsal Report",
     "The Sash Inspection",
     "The Afterparty Speech",
-    "The Closing Roast"
-  ],
-  "lalaparuza": [
-    "Lip Sync Survival Bracket"
+    "The Closing Roast",
+    "The Pageant Q and A Review",
+    "The Choreography Check",
+    "The Costume Closet Report",
+    "The Grand Finale Toast"
   ]
 };
+  const RUSICAL_ROLES = {
+  "Dragna": [
+    "Dragna, the Reluctant Hero",
+    "Ding, the Quick-Witted Sidekick",
+    "The Shape-Shifting Villain",
+    "The Jeepney Driver with a Secret",
+    "The Retired Superhero",
+    "The Mayor of Mayhem",
+    "The Street-Market Witness",
+    "The Missing Stone Keeper",
+    "The Newsroom Anchor",
+    "The Neighborhood Lookout",
+    "The Villain's Wardrobe Assistant",
+    "The Rooftop Singer",
+    "The Runaway Scientist",
+    "The Masked Rival",
+    "The Barangay Captain",
+    "The Rescue Hotline Operator",
+    "The Power-Hungry Socialite",
+    "The Superhero Superfan",
+    "The Mysterious Grandmother",
+    "The Disco-Ball Inventor",
+    "The Villain's Nervous Guard",
+    "The City Hall Insider",
+    "The Midnight Radio DJ",
+    "The Final-Battle Narrator"
+  ],
+  "Bongga Ka Gay!": [
+    "The First-Time Pageant Queen",
+    "The Reigning Barangay Queen",
+    "The Backstage Makeup Artist",
+    "The Overbooked Pageant Host",
+    "The Rival from the Next Purok",
+    "The Runaway Gown Designer",
+    "The Karaoke Champion",
+    "The Proud Stage Mother",
+    "The Strict Dance Captain",
+    "The Sash Maker",
+    "The Secret Balladeer",
+    "The Nervous Escort",
+    "The Crown Sponsor",
+    "The Comeback Contestant",
+    "The Beauty-Parlor Owner",
+    "The Neighborhood Choreographer",
+    "The Fan-Club President",
+    "The Talent-Show Emcee",
+    "The Local Radio Reporter",
+    "The Flower-Stall Vendor",
+    "The Pageant Photographer",
+    "The Retired Beauty Queen",
+    "The Late-Arriving Judge",
+    "The Curtain-Call Diva"
+  ],
+  "Ang Unang Zsa-Zsa: The Rusical": [
+    "Zsa-Zsa, the New Heroine",
+    "The Salon Apprentice",
+    "The Cosmic Beauty Queen",
+    "The Alien Commander",
+    "The Loyal Best Friend",
+    "The Neighborhood Heartthrob",
+    "The Magical Stone Guardian",
+    "The Fortune-Telling Aunt",
+    "The Disco-Planet Ambassador",
+    "The Salon Landlord",
+    "The Intergalactic Broadcaster",
+    "The Reluctant Royal Guard",
+    "The Glitter-Fueled Inventor",
+    "The Cosmic Fashion Critic",
+    "The Barangay Rescue Volunteer",
+    "The Alien Dance Captain",
+    "The Beauty-School Rival",
+    "The Lost Space Tourist",
+    "The Emergency Videoke Host",
+    "The Suspicious Client",
+    "The Galactic Crown Collector",
+    "The Neighborhood Storyteller",
+    "The Time-Traveling Stylist",
+    "The Finale Showgirl"
+  ]
+};
+  function assignmentPool(challenge, title) {
+    if (challenge.id === 'snatch') return CELEBRITIES;
+    if (challenge.id === 'lalaparuza') return SONGS.map(track => `${track.title} / ${track.artist}`);
+    if (challenge.id === 'rusical') return RUSICAL_ROLES[title] || ROLES;
+    if (challenge.id === 'girlgroup') return girlGroupTeams(title);
+    return CHALLENGE_ASSIGNMENTS[challenge.id] || ROLES;
+  }
+  function drawAssignments(s, challenge, title, count) {
+    const pool = [...new Set(assignmentPool(challenge, title))];
+    const canonical = value => challenge.id === 'snatch' ? CELEBRITY_ALIASES[value] || value : value;
+    const used = new Set();
+    for (const ep of s.episodes.filter(ep => ep.challenge?.id === challenge.id)) {
+      const roles = ep.casting.map(row => canonical(row.role));
+      for (const role of challenge.id === 'girlgroup' ? [...new Set(roles)] : roles) {
+        if (!pool.includes(role)) continue;
+        if (used.size === pool.length) used.clear();
+        used.add(role);
+      }
+    }
+    const selected = [];
+    while (selected.length < count) {
+      let available = pool.filter(role => !used.has(role) && !selected.includes(role));
+      if (!available.length) {
+        used.clear();
+        available = pool.filter(role => !selected.includes(role));
+      }
+      const role = pick(s, available.length ? available : pool);
+      selected.push(role);
+      used.add(role);
+    }
+    return selected;
+  }
   function casting(s, challenge, ids, title) {
-    if (challenge.id === 'snatch') return shuffle(s, CELEBRITIES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role }));
-
-    if (challenge.id === 'rusical') return shuffle(s, ROLES).slice(0, ids.length).map((role, i) => ({ id: ids[i], role }));
     if (challenge.id === 'girlgroup') {
-      const order = shuffle(s, ids), cut = Math.ceil(ids.length / 2), teams = girlGroupTeams(title);
+      const order = shuffle(s, ids), cut = Math.ceil(ids.length / 2), teams = drawAssignments(s, challenge, title, 2);
       return order.map((id, i) => ({ id, role: teams[i < cut ? 0 : 1] }));
     }
-    const choices = shuffle(s, CHALLENGE_ASSIGNMENTS[challenge.id] || ROLES);
-    return ids.map((id, index) => ({ id, role: choices[index % choices.length] }));
+    if (challenge.id === 'lalaparuza') return ids.map(id => ({ id, role: 'Survival Lip Sync' }));
+    const choices = drawAssignments(s, challenge, title, ids.length);
+    return ids.map((id, index) => ({ id, role: choices[index] }));
   }
   function makeEpisode(s, kind, participants) {
     return { number: s.episodes.length + 1, kind, participants: [...participants], activeBefore: [...s.active], placements: {}, lipSyncs: [], eliminated: [], returned: [], starAwards: [], blocked: null, dialogue: dialogue(s, participants), completed: false };
@@ -710,33 +902,77 @@
     if (s.groups.length === 2 && s.competitionCount < 2) return false;
     return s.active.length <= Math.max(s.finaleSize, Math.ceil(s.queens.length * .6));
   }
+  function returnCandidates(s) {
+    const known = new Set(s.queens.map(q => q.id));
+    const history = [...s.episodes].reverse().flatMap(ep => [...ep.eliminated].reverse());
+    return [...new Set([...history, ...[...s.eliminated].reverse()])].filter(id => known.has(id) && !s.active.includes(id));
+  }
   function prepareReturn(s) {
     const ep = makeEpisode(s, 'return', s.queens.map(q => q.id));
-    ep.title = 'One More Chance'; ep.method = s.options.returning; ep.candidates = [...s.eliminated]; ep.votes = [];
-    if (ep.method === 'Choose who returns') { ep.needsChoice = true; ep.returnWinner = null; }
-    else if (ep.method === 'Remaining Queens Vote') {
+    ep.method = s.options.returning;
+    ep.candidates = returnCandidates(s);
+    const latest = [...s.episodes].reverse().find(ep => ep.kind === 'competition' && ep.eliminated.length);
+    ep.latestEliminated = (latest?.eliminated || []).filter(id => ep.candidates.includes(id));
+    ep.votes = [];
+    if (ep.method === 'Choose who returns') {
+      ep.title = 'The Comeback Pass';
+      ep.returnMode = 'choice';
+      ep.needsChoice = true;
+      ep.returnWinner = null;
+    } else if (ep.method === 'Remaining Queens Vote') {
+      ep.title = 'The Werk Room Ballot';
+      ep.returnMode = 'vote';
       for (const voter of s.active) {
         const preference = ep.candidates.map(id => ({ id, score: relationship(s, voter, id) + random(s) * 35 })).sort((a, b) => b.score - a.score);
         ep.votes.push({ voter, choice: preference[0].id });
       }
       const counts = Object.fromEntries(ep.candidates.map(id => [id, ep.votes.filter(v => v.choice === id).length]));
       ep.returnWinner = shuffle(s, ep.candidates).sort((a, b) => counts[b] - counts[a])[0];
-      ep.note = 'Every remaining queen casts one vote. A tied vote is resolved by a random draw.';
-    } else if (s.queens.length >= 8) {
-      const eliminated = shuffle(s, ep.candidates).slice(0, 8);
-      const entrants = [...eliminated, ...shuffle(s, s.active).slice(0, 8 - eliminated.length)];
-      let round = entrants;
-      while (round.length > 1) { const next = []; for (let i = 0; i < round.length; i += 2) next.push(battle(s, round.slice(i, i + 2), 'Return LaLaPaRuZa', ep).winners[0]); round = next; }
-      ep.returnWinner = ep.candidates.includes(round[0]) ? round[0] : null;
-      ep.note = ep.returnWinner ? 'Eight queens battled. An eliminated queen wins her place back.' : 'Eight queens battled. A remaining queen won, so no eliminated queen returns.';
     } else {
-      ep.method = 'Return performance showdown';
-      ep.note = 'LaLaPaRuZa requires eight participants. With a smaller cast, the eliminated queens compete in a return performance showdown instead.';
-      ep.returnWinner = battle(s, ep.candidates, ep.method, ep).winners[0];
+      ep.title = s.queens.length >= 8 ? 'The Comeback Crown' : 'The Comeback Showcase';
+      ep.returnMode = s.queens.length >= 8 ? 'bracket' : 'showdown';
+      const defenders = shuffle(s, s.active).slice(0, Math.max(0, 8 - ep.candidates.length));
+      ep.returnEntrants = shuffle(s, ep.returnMode === 'bracket' ? [...ep.candidates, ...defenders] : ep.candidates);
+      ep.defenders = ep.returnEntrants.filter(id => s.active.includes(id));
+      ep.openingMatches = [];
+      ep.openingByes = [];
+      if (ep.returnMode === 'bracket') {
+        let round = [...ep.returnEntrants], roundNumber = 1;
+        while (round.length > 1) {
+          const next = [];
+          for (let i = 0; i < round.length; i += 2) {
+            if (!round[i + 1]) {
+              next.push(round[i]);
+              if (roundNumber === 1) ep.openingByes.push(round[i]);
+              continue;
+            }
+            const match = battle(s, round.slice(i, i + 2), `Return LaLaPaRuZa / Round ${roundNumber}`, ep);
+            match.returnRound = roundNumber;
+            if (roundNumber === 1) ep.openingMatches.push([...match.participants]);
+            next.push(match.winners[0]);
+          }
+          round = shuffle(s, next);
+          roundNumber++;
+        }
+        ep.returnWinner = ep.candidates.includes(round[0]) ? round[0] : null;
+        ep.defendingWinner = ep.returnWinner ? null : round[0];
+      } else if (ep.candidates.length === 1) {
+        ep.returnWinner = ep.candidates[0];
+        ep.soloReturn = true;
+      } else {
+        const match = battle(s, ep.candidates, 'Lip Sync For Your Return', ep);
+        ep.openingMatches.push([...match.participants]);
+        ep.returnWinner = match.winners[0];
+      }
     }
     return ep;
   }
-  function chooseReturn(s, id) { const ep = s.current; if (!ep || ep.kind !== 'return' || !ep.needsChoice || !ep.candidates.includes(id)) throw new Error('Choose an eligible eliminated queen.'); ep.returnWinner = id; ep.needsChoice = false; }
+  function chooseReturn(s, id) {
+    const ep = s.current;
+    if (!ep || ep.kind !== 'return' || !ep.needsChoice || !ep.candidates.includes(id) || !returnCandidates(s).includes(id)) throw new Error('Choose an eligible eliminated queen.');
+    ep.returnWinner = id;
+    ep.needsChoice = false;
+  }
   function scoreCompetition(s, ep) {
     const c = ep.challenge;
     ep.scores = ep.participants.map(id => {
@@ -761,11 +997,12 @@
       ep.placements[match.winners[0]] = 'WIN'; ep.placements[match.losers[0]] = 'TOP2';
       for (const id of ep.ranking.slice(2, 2 + highCount)) ep.placements[id] = 'HIGH';
       if (s.options.season === 'All Winners') {
-        ep.starAwards = topTwo.filter(id => id !== s.blocked);
-        ep.deniedStar = topTwo.includes(s.blocked) ? s.blocked : null;
-        const targets = ep.participants.filter(id => !topTwo.includes(id));
+        ep.blockedAtStart = s.blocked;
+        ep.starAwards = topTwo.filter(id => id !== ep.blockedAtStart);
+        ep.deniedStar = topTwo.includes(ep.blockedAtStart) ? ep.blockedAtStart : null;
+        const targets = s.competitionCount + 1 < s.allWinnersRounds ? ep.participants.filter(id => !topTwo.includes(id)) : [];
         ep.blocked = targets.length ? targets.map(id => ({ id, score: -relationship(s, match.winners[0], id) * .65 + s.stars[id] * 12 + random(s) * 40 })).sort((a, b) => b.score - a.score)[0].id : null;
-        ep.note = 'The top two earn a star unless blocked, then lip sync for the win. The winner blocks one rival from earning a star next episode. Nobody is eliminated.';
+        ep.note = 'The top two earn a star unless blocked. An unblocked lip-sync winner earns one additional star and blocks a rival from earning stars next episode. Nobody is eliminated.';
       } else if (!ep.nonElimination) {
         const bottom = ep.ranking.slice(-2);
         const chooser = match.winners[0];
@@ -800,7 +1037,7 @@
       bottom.forEach(id => { ep.placements[id] = 'BTM2'; });
       if (s.options.doubleShantay === 'Double Shantay' && !s.twists.usedShantay) {
         ep.twist = 'Double shantay'; match.winners = [...bottom]; match.losers = []; match.outcome = 'double-shantay';
-      } else if (s.options.doubleSashay === 'Double Sashay' && !s.twists.usedSashay && s.active.length - 2 >= s.finaleSize && !(s.active.length === 9 && ep.pendingEight)) {
+      } else if (s.options.doubleSashay === 'Double Sashay' && !s.twists.usedSashay && s.active.length - 2 >= s.finaleSize) {
         ep.twist = 'Double sashay'; ep.eliminated = [...bottom]; match.winners = []; match.losers = [...bottom]; match.outcome = 'double-sashay'; bottom.forEach(id => { ep.placements[id] = 'ELIM'; });
       } else { ep.eliminated = [...match.losers]; ep.placements[match.losers[0]] = 'ELIM'; }
     }
@@ -809,6 +1046,36 @@
       const low = ep.ranking.at(hasBottomTwo ? -3 : -1);
       if (low && ep.placements[low] === 'SAFE') ep.placements[low] = 'LOW';
     }
+  }
+  function starAward(ep, id) {
+    if (!ep.starAwards?.includes(id)) return 0;
+    return ep.starAwardAmounts?.[id] ?? 1;
+  }
+  function ensureStarAwards(s, ep) {
+    if (s.options.season !== 'All Winners' || ep.kind !== 'competition' || ep.completed || ep.starAwardAmounts) return;
+    const winner = ep.lipSyncs.find(match => /for the win/i.test(match.type))?.winners[0];
+    ep.starAwardAmounts = Object.fromEntries(ep.starAwards.map(id => [id, id === winner ? 2 : 1]));
+  }
+  function ensureLipstickChoices(s, ep) {
+    if (!ep.lipstick || ep.completed) return ep.lipstick || null;
+    const lipstick = ep.lipstick;
+    if (lipstick.loserChooser && lipstick.candidates.includes(lipstick.loserChoice)) return lipstick;
+    const match = ep.lipSyncs.find(match => match.winners.includes(lipstick.chooser) && /for the win/i.test(match.type));
+    const chooser = match?.losers[0];
+    if (!chooser) return lipstick;
+    const selection = { rng: (((s.seed >>> 0) ^ Math.imul(ep.number, 2246822519) ^ 0x3c6ef372) >>> 0) || 1234567 };
+    const choices = lipstick.candidates.map(id => ({ id, score: -relationship(s, chooser, id) + ppe(s, id) * 7 + random(selection) * 35 }));
+    lipstick.loserChooser = chooser;
+    lipstick.loserChoice = choices.sort((a, b) => b.score - a.score)[0].id;
+    return lipstick;
+  }
+  function ensureCritiqueOrder(s, ep) {
+    const valid = Array.isArray(ep.critiqueOrder) && ep.critiqueOrder.length === ep.participants.length && new Set(ep.critiqueOrder).size === ep.participants.length && ep.critiqueOrder.every(id => ep.participants.includes(id));
+    if (!valid) {
+      const presentation = { rng: (((s.seed >>> 0) ^ Math.imul(ep.number, 2654435761) ^ 0x6d2b79f5) >>> 0) || 1234567 };
+      ep.critiqueOrder = shuffle(presentation, ep.participants);
+    }
+    return ep.critiqueOrder;
   }
   function prepareFinale(s) {
     const ep = makeEpisode(s, 'finale', s.active);
@@ -821,7 +1088,7 @@
       const seeds = shuffle(s, ep.participants);
       finalTwo = [battle(s, seeds.slice(0, 2), 'Round 1 Finale', ep).winners[0], battle(s, seeds.slice(2), 'Round 2 Finale', ep).winners[0]];
     } else {
-      const match = battle(s, ep.participants, 'Top 3 showdown', ep);
+      const match = battle(s, ep.participants, 'Top 3 Showdown', ep);
       finalTwo = match.scores.slice(0, 2).map(q => q.id); match.winners = [...finalTwo]; match.losers = match.scores.slice(2).map(q => q.id);
     }
     const crown = battle(s, finalTwo, 'Lip Sync for the Crown', ep);
@@ -835,7 +1102,9 @@
   }
   function prepareEpisode(s) {
     if (s.status === 'complete') return null;
-    if (s.current && !s.current.completed) return s.current;
+    s.options = normalizeOptions(s.options);
+    if (s.twists) { s.twists.shantay = s.options.doubleShantay === 'Double Shantay'; s.twists.sashay = s.options.doubleSashay === 'Double Sashay'; }
+    if (s.current && !s.current.completed) { ensureStarAwards(s, s.current); return s.current; }
     let ep;
     if (s.options.season === 'All Winners' && s.competitionCount >= s.allWinnersRounds && s.active.length > s.finaleSize) {
       ep = makeEpisode(s, 'qualifier', s.active); ep.title = 'The Stars Decide';
@@ -848,7 +1117,8 @@
     else {
       const split = s.groups.length === 2 && s.competitionCount < 2;
       let ids = split ? s.groups[s.competitionCount].filter(id => s.active.includes(id)) : [...s.active];
-      const largeGirlGroup = !split && s.options.season === 'All Winners' && s.active.length > 12 && !s.coreDone.includes('girlgroup');
+      const selectedChallenge = scheduleChallenge(s, ids, split);
+      const largeGirlGroup = !split && s.options.season === 'All Winners' && s.active.length > 12 && selectedChallenge.id === 'girlgroup' && !s.coreDone.includes('girlgroup');
       let guestIds = [];
       if (largeGirlGroup) {
         const waiting = shuffle(s, s.active.filter(id => !s.girlGroupPerformed.includes(id)));
@@ -859,20 +1129,24 @@
       ep = makeEpisode(s, 'competition', ids);
       ep.premiere = split ? s.competitionCount + 1 : s.competitionCount === 0 ? 1 : null;
       ep.split = split;
-      ep.challenge = { ...(largeGirlGroup ? CHALLENGES.find(c => c.id === 'girlgroup') : scheduleChallenge(s, ids, split)) };
+      ep.challenge = { ...selectedChallenge };
       ep.guestIds = guestIds;
-      ep.title = pick(s, ep.challenge.titles);
+      ep.title = challengeTitle(s, ep.challenge);
       ep.casting = casting(s, ep.challenge, ids, ep.title);
       Object.assign(ep, scheduleRunway(s, ep.challenge.id === 'design'));
       ep.mini = mini(s, ids);
-      const pending = CHALLENGES.filter(c => c.core && c.min >= 8 && !s.coreDone.includes(c.id) && c.id !== ep.challenge.id);
-      ep.pendingEight = pending.length > 0;
-      const protectEight = s.active.length === 8 && pending.length > 0;
-      ep.nonElimination = s.options.season === 'All Winners' || s.active.length === s.finaleSize || (ep.premiere && s.options.premiere.includes('Non-Elimination')) || ids.length < 4 || protectEight;
+      ep.nonElimination = s.options.season === 'All Winners' || s.active.length === s.finaleSize || (ep.premiere && s.options.premiere.includes('Non-Elimination')) || ids.length < 4;
       if (ids.length < 4) ep.note = 'This small premiere group is a top-two showcase; nobody goes home.';
-      else if (ep.nonElimination && !protectEight && s.options.season !== 'All Winners') ep.note = 'A top-two lip sync decides the win. No queen is eliminated in this premiere.';
+      else if (ep.nonElimination && s.options.season !== 'All Winners') ep.note = 'A top-two lip sync decides the win. No queen is eliminated in this premiere.';
       scoreCompetition(s, ep);
+      ensureStarAwards(s, ep);
+      ensureLipstickChoices(s, ep);
+      if (ep.challenge.id === 'lalaparuza') ep.casting = ids.map(id => {
+        const match = ep.lipSyncs.find(match => match.participants.includes(id));
+        return { id, role: match ? `${match.type}: ${match.song.title} / ${match.song.artist}` : ep.nonElimination ? 'Safe from the Top-Two Lip Sync' : 'Opening-Round Bye' };
+      });
       scheduleReading(s, ep);
+      ensureCritiqueOrder(s, ep);
       if (largeGirlGroup) ep.note += ' This large All Winners cast uses two girl-group showcases. Each queen has one scored appearance; returning guest performers fill any short team and receive no second star or PPE score.';
     }
     s.current = ep;
@@ -882,6 +1156,7 @@
     const ep = s.current;
     if (!ep || ep.completed) return ep;
     if (ep.needsChoice) throw new Error('Choose a returning queen before continuing.');
+    ensureStarAwards(s, ep);
     if (ep.kind === 'return') {
       s.returnDone = true;
       if (ep.returnWinner) { ep.returned = [ep.returnWinner]; ep.placements[ep.returnWinner] = 'RET'; s.active.push(ep.returnWinner); s.eliminated = s.eliminated.filter(id => id !== ep.returnWinner); }
@@ -890,7 +1165,7 @@
       if (ep.challenge.id === 'girlgroup') s.girlGroupPerformed.push(...ep.participants.filter(id => !ep.guestIds?.includes(id) && !s.girlGroupPerformed.includes(id)));
       const moreGirlGroups = ep.challenge.id === 'girlgroup' && s.options.season === 'All Winners' && s.active.length > 12 && s.girlGroupPerformed.length < s.active.length;
       if (!moreGirlGroups && !s.coreDone.includes(ep.challenge.id)) s.coreDone.push(ep.challenge.id);
-      ep.starAwards.forEach(id => { s.stars[id]++; });
+      ep.starAwards.forEach(id => { s.stars[id] += starAward(ep, id); });
       if (s.options.season === 'All Winners') s.blocked = ep.blocked;
       if (ep.twist === 'Double shantay') s.twists.usedShantay = true;
       if (ep.twist === 'Double sashay') s.twists.usedSashay = true;
@@ -908,7 +1183,7 @@
     return ep;
   }
   function coreNotes(s) { return CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id)).map(c => `${c.label}: not scheduled because no eligible round remained (${c.min}${c.max ? '-' + c.max : '+'} queens required).`); }
-  const api = { FORMATS, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, chooseReturn, ppe, wins, relationship, queen, coreNotes };
+  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.DRSeason = api;
 })(typeof window !== 'undefined' ? window : globalThis);

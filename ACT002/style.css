@@ -7729,6 +7729,40 @@ body {
     opacity: .8
 }
 
+.library-search-tools {
+    flex: 1 1 360px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 4px 8px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 4px;
+    scrollbar-width: none;
+}
+
+.library-search-tools::-webkit-scrollbar {
+    display: none;
+}
+
+.library-search-tools .search-pill {
+    flex: 1 0 180px;
+    margin: 0;
+}
+
+.library-search-tools .search-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.library-search-tools .search-pill>svg {
+    flex-shrink: 0;
+}
+
+.library-search-tools .sort-toggle {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .search-pill {
     border: 1px solid color-mix(in srgb, var(--c1) 24%, var(--line));
     background: color-mix(in srgb, var(--surface) 94%, var(--c1) 6%);
@@ -8907,6 +8941,18 @@ body {
 
 .options-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .options-choice > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid #ffffff24; border-radius: 9px; color: #ffffffcb; font-size: .82rem; background: #0002; transition: .2s; }
+.options-choice:has(input:disabled),
+.options-choice input:disabled {
+    cursor: not-allowed;
+}
+
+.options-choice input:disabled + span {
+    opacity: .4;
+    border-color: #ffffff18;
+    background: #0002;
+    box-shadow: none;
+}
+
 .options-choice i { flex: none; width: 15px; height: 15px; border: 1px solid #ffffff80; border-radius: 50%; }
 .options-choice input:checked + span { color: var(--on-c1); border-color: var(--c3); background: var(--c1); box-shadow: inset 3px 0 var(--c3); }
 .options-choice input:checked + span i { border: 4px solid var(--c3); background: #fff; }
@@ -9215,6 +9261,8 @@ body {
 .is-complete .entrance-counter { display: none; }
 .is-complete .entrance-door { opacity: .3; }
 .is-complete .entrance-heading { text-align: center; justify-content: center; padding: 28px 65px 20px; }
+.is-complete .entrance-heading > div { width: 100%; min-width: 0; }
+.is-complete .entrance-heading h2 { margin-inline: auto; text-align: center; text-wrap: balance; }
 .is-complete .entrance-deck { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 18px; padding: 26px 20px; background: #080d1be0; }
 .is-complete .entrance-deck-heading { justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
 .is-complete .entrance-roster { gap: 22px 18px; }
