@@ -1157,8 +1157,7 @@
     border-color: #8fe1ac;
 }
 
-.sim-status.is-run,
-.sim-status.is-win-rnd {
+.sim-status.is-run {
     color: #17351d;
     background: #9ddd91;
     border-color: #ccf3c5;
@@ -1170,16 +1169,36 @@
     border-color: #d9a0ff;
 }
 
-.sim-status.is-lost-rnd {
-    color: #4d1c42;
-    background: #ead0e7;
-    border-color: #ffc9ee;
+.sim-status:is(.is-win-rnd, .is-lost-rnd, .is-win-last-btm2) {
+    --round-color: #006b73;
+    --round-border: #71c7ce;
+    color: #fff;
+    background: var(--round-color);
+    border-color: var(--round-border);
 }
 
-.sim-status.is-win-last-btm2 {
-    color: #fff;
-    background: #8e3b50;
-    border-color: #fab4ba;
+.sim-status[data-round="2"] {
+    --round-color: #9a4d00;
+    --round-border: #edaf6f;
+}
+
+.sim-status[data-round="3"] {
+    --round-color: #66700b;
+    --round-border: #c5d06d;
+}
+
+.sim-status[data-round="4"] {
+    --round-color: #435d6b;
+    --round-border: #9bb6c4;
+}
+
+.sim-status[data-round="final"] {
+    --round-color: #633318;
+    --round-border: #d6a07d;
+}
+
+.sim-status.is-lost-rnd {
+    border-style: dashed;
 }
 
 .sim-status.is-top2 {

@@ -2,7 +2,11 @@
   'use strict';
   const E = window.DRSeason;
   const LABELS = { relationships: 'Connections', mini: 'Mini', maxi: 'Maxi', runway: 'Runway', untucked: 'Untucked', judging: 'Judging 1', deliberation: 'Judging 2', lipsync: 'Lipsync', lipstick: 'Lipstick Reveal', returnReveal: 'The Comeback', outcome: 'Results', track: 'Track Record', return: 'Return', qualification: 'Qualification', reunion: 'The Queens Return', finalists: 'Finalists', congeniality: 'Miss Congeniality', pairings: 'Pairings', crowning: 'Crowning', summary: 'Season Summary' };
-  const badge = (status, blocked = false, displayLabel = null) => `<span class="sim-status is-${String(status).toLowerCase().replace(/[^a-z0-9_-]/g, '-')}${blocked ? ' is-blocked' : ''}"${blocked ? ' title="Blocked This Episode"' : status === 'LOW' ? ' title="Negative critiques, but safe from the bottom two"' : ''}>${displayLabel ? esc(displayLabel) : status === 'RUNNERUP' ? 'RUNNER-UP' : status === 'GUEST' ? 'GUEST' : status === 'TOP2' ? 'TOP 2' : esc(status)}${blocked ? '/BLCK' : ''}</span>`;
+  const badge = (status, blocked = false, displayLabel = null) => {
+    const tournament = ['WIN-RND', 'LOST-RND', 'WIN-LAST-BTM2'].includes(status);
+    const round = tournament ? /(?:Final|Last) RND/i.test(displayLabel || '') ? 'final' : displayLabel?.match(/\b(\d+)(?:st|nd|rd|th)\s+RND\b/i)?.[1] || '1' : null;
+    return `<span class="sim-status is-${String(status).toLowerCase().replace(/[^a-z0-9_-]/g, '-')}${blocked ? ' is-blocked' : ''}"${round ? ` data-round="${round}"` : ''}${blocked ? ' title="Blocked This Episode"' : status === 'LOW' ? ' title="Negative critiques, but safe from the bottom two"' : ''}>${displayLabel ? esc(displayLabel) : status === 'RUNNERUP' ? 'RUNNER-UP' : status === 'GUEST' ? 'GUEST' : status === 'TOP2' ? 'TOP 2' : esc(status)}${blocked ? '/BLCK' : ''}</span>`;
+  };
   const legendaryStar = () => '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.8 1.2 6.9-6.2-3.3-6.2 3.3L7 14.1 2 9.3l6.9-1z"/></svg>';
 
   function steps(ep) {
@@ -67,19 +71,24 @@
     try {
       const s = JSON.parse(localStorage.getItem('drph-season'));
       if (!(s?.version === 1 && Array.isArray(s.queens) && s.queens.length >= 4 && Array.isArray(s.episodes) && s.options && s.relationships && s.stars)) return null;
-      s.options = E.normalizeOptions(s.options);
+      s.options = E.normalizeOptions(s.options, s.queens.length);
       return s;
     } catch { return null; }
   }
   function launch(session, content, shell, onClose) {
     const s = session.version === 1 ? session : E.createSeason(session.cast, session.options, crypto.getRandomValues(new Uint32Array(1))[0]);
-    s.options = E.normalizeOptions(s.options);
+    s.options = E.normalizeOptions(s.options, s.queens.length);
+    if (s.current?.kind === 'return' && !s.current.completed && !E.returnEligible(s)) {
+      const nextEpisode = E.prepareEpisode(s);
+      s.returnChoice = null;
+      s.uiStep = steps(nextEpisode)[0];
+    }
     s.introducedIds = s.introducedIds || (session.version === 1 ? s.queens.map(queen => queen.id) : [...session.arrived]);
     if (s.judgingFlowVersion !== 2) {
       if (s.current?.kind === 'competition' && s.uiStep === 'untucked') s.uiStep = 'judging';
       s.judgingFlowVersion = 2;
     }
-    if (s.current && !s.current.completed) { E.ensureDialogue(s, s.current); E.ensureStarAwards(s, s.current); E.ensureLipstickChoices(s, s.current); }
+    if (s.current && !s.current.completed) { E.ensureDialogue(s, s.current); E.ensureFinaleJudging(s, s.current); E.ensureStarAwards(s, s.current); E.ensureLipstickChoices(s, s.current); }
     s.theme = s.theme || app.theme;
     document.documentElement.dataset.theme = s.theme;
     let historyIndex = null;

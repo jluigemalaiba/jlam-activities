@@ -8,19 +8,20 @@
     doubleShantay: ['None', 'Double Shantay'],
     doubleSashay: ['None', 'Double Sashay'],
   };
-  function optionAllowed(season, key, value) {
+  function optionAllowed(season, key, value, castSize) {
     if (!FORMATS[key]?.includes(value)) return false;
     if (season === 'All Winners' && key === 'premiere' && value.includes('Non-Elimination')) return false;
-    if (season === 'All Winners' && key === 'returning' && value !== 'None') return false;
+    if (key === 'returning' && value !== 'None' && (season === 'All Winners' || Number.isInteger(castSize) && (castSize < 8 || castSize > 20))) return false;
     if (season !== 'Regular' && ['doubleShantay', 'doubleSashay'].includes(key) && value !== 'None') return false;
     return true;
   }
-  function normalizeOptions(options = {}) {
+  function normalizeOptions(options = {}, castSize) {
     const normalized = Object.fromEntries(Object.entries(FORMATS).map(([key, values]) => [key, values.includes(options?.[key]) ? options[key] : values[0]]));
     if (normalized.season === 'All Winners') {
       normalized.premiere = normalized.premiere.replace(' (Non-Elimination)', '');
       normalized.returning = 'None';
     }
+    if (!optionAllowed(normalized.season, 'returning', normalized.returning, castSize)) normalized.returning = 'None';
     if (normalized.season !== 'Regular') {
       normalized.doubleShantay = 'None';
       normalized.doubleSashay = 'None';
@@ -239,9 +240,10 @@
   function wins(s, id) { return s.episodes.filter(e => e.kind === 'competition' && e.placements[id] === 'WIN').length; }
   function createSeason(cast, options, seed = Date.now()) {
     if (!Array.isArray(cast) || cast.length < 4 || cast.length > 20 || new Set(cast.map(q => q.id)).size !== cast.length) throw new Error('Choose 4 to 20 different queens.');
-    const normalized = normalizeOptions(options);
+    const normalized = normalizeOptions(options, cast.length);
     const s = { version: 1, rng: (seed >>> 0) || 1234567, seed, options: normalized, queens: cast.map(q => ({ ...q })), active: cast.map(q => q.id), eliminated: [], episodes: [], current: null, relationships: {}, initialRelationships: {}, stars: {}, blocked: null, coreDone: [], readingDone: false, returnDone: false, status: 'playing', uiStep: 'relationships', usedSongs: [], winner: null, missCongeniality: null, mcVotes: [], standings: [], competitionCount: 0, girlGroupPerformed: [] };
     s.finaleSize = normalized.finale === 'Top 3' ? 3 : 4;
+    s.returnAtEliminated = normalized.returning === 'None' ? null : chooseReturnSlot(s);
     s.groups = normalized.premiere.startsWith('Double') ? [s.active.slice(0, Math.ceil(s.active.length / 2)), s.active.slice(Math.ceil(s.active.length / 2))] : [s.active.slice()];
     for (const q of s.queens) { q.skills = Object.fromEntries(['fashion', 'comedy', 'acting', 'dance', 'performance', 'lipsync'].map(skill => [skill, 45 + random(s) * 40])); s.stars[q.id] = 0; }
     randomizeRelationships(s);
@@ -897,10 +899,22 @@
   function makeEpisode(s, kind, participants) {
     return { number: s.episodes.length + 1, kind, participants: [...participants], activeBefore: [...s.active], placements: {}, lipSyncs: [], eliminated: [], returned: [], starAwards: [], blocked: null, dialogue: dialogue(s, participants), completed: false };
   }
+  function chooseReturnSlot(s) {
+    if (s.queens.length < 8 || s.queens.length > 20) return null;
+    const latest = s.queens.length - s.finaleSize;
+    if (latest < 3) return null;
+    const scheduling = { rng: ((Math.imul(s.seed >>> 0, 2654435761) ^ 0x3a915bd7) >>> 0) || 1234567 };
+    return 3 + Math.floor(random(scheduling) * (latest - 2));
+  }
+  function returnEligible(s) {
+    return !s.returnDone && s.options.returning !== 'None' && optionAllowed(s.options.season, 'returning', s.options.returning, s.queens.length) && returnCandidates(s).length >= 3 && !(s.groups.length === 2 && s.competitionCount < 2);
+  }
   function returnDue(s) {
-    if (s.returnDone || s.options.returning === 'None' || s.options.season === 'All Winners' || s.eliminated.length < 1) return false;
-    if (s.groups.length === 2 && s.competitionCount < 2) return false;
-    return s.active.length <= Math.max(s.finaleSize, Math.ceil(s.queens.length * .6));
+    if (!returnEligible(s)) return false;
+    const eliminated = returnCandidates(s).length;
+    if (eliminated < 3) return false;
+    if (!Number.isInteger(s.returnAtEliminated) || s.returnAtEliminated < 3 || s.returnAtEliminated > s.queens.length - s.finaleSize) s.returnAtEliminated = chooseReturnSlot(s);
+    return s.returnAtEliminated !== null && eliminated >= s.returnAtEliminated;
   }
   function returnCandidates(s) {
     const known = new Set(s.queens.map(q => q.id));
@@ -1056,6 +1070,15 @@
       if (low && ep.placements[low] === 'SAFE') ep.placements[low] = 'LOW';
     }
   }
+  function ensureFinaleJudging(s, ep) {
+    if (ep.completed || ep.kind !== 'competition' || ep.split || s.options.season === 'All Winners' || ep.challenge?.id === 'lalaparuza') return;
+    const castSize = ep.activeBefore?.length ?? s.active.length;
+    const beforeFinale = castSize <= s.finaleSize + 1 || castSize - ep.eliminated.length === s.finaleSize;
+    if (!beforeFinale) return;
+    ep.participants.forEach(id => {
+      if (['SAFE', 'LOW'].includes(ep.placements[id])) ep.placements[id] = 'HIGH';
+    });
+  }
   function tournamentMatches(ep) {
     let round = 1;
     const seen = new Set();
@@ -1154,9 +1177,12 @@
   }
   function prepareEpisode(s) {
     if (s.status === 'complete') return null;
-    s.options = normalizeOptions(s.options);
+    s.options = normalizeOptions(s.options, s.queens.length);
     if (s.twists) { s.twists.shantay = s.options.doubleShantay === 'Double Shantay'; s.twists.sashay = s.options.doubleSashay === 'Double Sashay'; }
-    if (s.current && !s.current.completed) { ensureStarAwards(s, s.current); return s.current; }
+    if (s.current && !s.current.completed) {
+      if (s.current.kind === 'return' && !returnEligible(s)) s.current = null;
+      else { ensureFinaleJudging(s, s.current); ensureStarAwards(s, s.current); return s.current; }
+    }
     let ep;
     if (s.options.season === 'All Winners' && s.competitionCount >= s.allWinnersRounds && s.active.length > s.finaleSize) {
       ep = makeEpisode(s, 'qualifier', s.active); ep.title = 'The Stars Decide';
@@ -1191,6 +1217,7 @@
       if (ids.length < 4) ep.note = 'This small premiere group is a top-two showcase; nobody goes home.';
       else if (ep.nonElimination && s.options.season !== 'All Winners') ep.note = 'A top-two lip sync decides the win. No queen is eliminated in this premiere.';
       scoreCompetition(s, ep);
+      ensureFinaleJudging(s, ep);
       ensureStarAwards(s, ep);
       ensureLipstickChoices(s, ep);
       if (ep.challenge.id === 'lalaparuza') ep.casting = ids.map(id => {
@@ -1208,6 +1235,7 @@
     const ep = s.current;
     if (!ep || ep.completed) return ep;
     if (ep.needsChoice) throw new Error('Choose a returning queen before continuing.');
+    ensureFinaleJudging(s, ep);
     ensureStarAwards(s, ep);
     if (ep.kind === 'return') {
       s.returnDone = true;
@@ -1235,7 +1263,7 @@
     return ep;
   }
   function coreNotes(s) { return CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id)).map(c => `${c.label}: not scheduled because no eligible round remained (${c.min}${c.max ? '-' + c.max : '+'} queens required).`); }
-  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, trackPlacement, tournamentMatches, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
+  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, ensureFinaleJudging, trackPlacement, tournamentMatches, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnEligible, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.DRSeason = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,6 +22,7 @@ const read = (key, fallback) => {
   }
 };
 const save = () => {
+  app.options = window.DRSeason.normalizeOptions(app.options, cast().length);
   localStorage.setItem("drph-options", JSON.stringify(app.options));
   localStorage.setItem("drph-theme", JSON.stringify(app.theme));
   localStorage.setItem("drph-cast", JSON.stringify(app.castIds));
@@ -938,6 +939,7 @@ function startBar(items) {
     }${items.length > visibleAvatarCount ? `<span class="avatar is-more">+${items.length - visibleAvatarCount}</span>` : ""}</div><div class="min-w-0 lh-sm"><p class="text-sm fw-bold">${items.length}/${MAX} queens</p><p class="startbar-sub text-truncate">${ready ? "Ready to WERK!" : `Add ${MIN - items.length} more to start`}</p></div></div><div class="startbar-progress from-md" aria-hidden="true"><div class="seg-track">${Array.from({ length: MAX }, (_, i) => `<span class="seg ${i < items.length ? "is-on" : ""}"></span>`).join("")}</div></div><div class="startbar-actions ms-auto"><button type="button" data-options class="btn btn-glass startbar-edit d-inline-flex align-items-center justify-content-center">${icon("palette", "icon-sm")} Edit sim settings</button><div class="startbar-race-controls" data-current-season="${current}">${startBarRaceControls(ready, current)}</div></div></div></div>`;
 }
 function render() {
+  app.options = window.DRSeason.normalizeOptions(app.options, cast().length);
   const items = cast(),
     theme = currentTheme();
   document.documentElement.dataset.theme = app.theme;
@@ -1236,19 +1238,20 @@ const optionGroups = [
   ["doubleSashay", "Double Sashay", ["None", "Double Sashay"]],
 ];
 function openOptions(trigger) {
-  let draft = window.DRSeason.normalizeOptions(app.options);
+  const castSize = cast().length;
+  let draft = window.DRSeason.normalizeOptions(app.options, castSize);
   const overlay = document.createElement("div");
   overlay.className = "options-overlay";
   overlay.innerHTML = `<div class="options-frame vanity-frame" role="dialog" aria-modal="true" aria-labelledby="options-title"><div class="options-glass"><div class="options-scroll"><header class="options-header"><div><span class="options-eyebrow">EDIT OPTIONS</span><h2 id="options-title">Set the stage<span>!</span></h2><p>Choose the rules for your season!</p></div><button type="button" class="options-close" aria-label="Close settings">${icon("x")}</button></header><form class="options-form">${optionGroups.map(([key, title, values], index) => `<fieldset class="options-group"><legend><span>0${index + 1}</span> ${title}</legend><div class="options-choices">${values.map((value) => `<label class="options-choice"><input type="radio" name="${key}" value="${esc(value)}" ${draft[key] === value ? "checked" : ""}><span>${esc(value)}<i aria-hidden="true"></i></span></label>`).join("")}</div></fieldset>`).join("")}<div class="options-actions"><button type="button" class="options-cancel">Cancel</button><button type="submit" class="options-save">Save settings ${icon("check", "icon-sm")}</button></div></form></div></div></div>`;
   document.body.append(overlay);
   const form = overlay.querySelector('form');
   const syncOptions = () => {
-    draft = window.DRSeason.normalizeOptions({ ...draft, ...Object.fromEntries(new FormData(form)) });
+    draft = window.DRSeason.normalizeOptions({ ...draft, ...Object.fromEntries(new FormData(form)) }, castSize);
     form.querySelectorAll('input[type="radio"]').forEach(input => {
       input.checked = draft[input.name] === input.value;
-      input.disabled = !window.DRSeason.optionAllowed(draft.season, input.name, input.value);
+      input.disabled = !window.DRSeason.optionAllowed(draft.season, input.name, input.value, castSize);
       const label = input.closest('.options-choice');
-      label.title = input.disabled ? input.name === 'premiere' ? 'All Winners is already non-elimination.' : input.name === 'returning' ? 'Available in Regular and Lipsync For Your Legacy.' : 'Available in Regular only.' : '';
+      label.title = input.disabled ? input.name === 'premiere' ? 'All Winners is already non-elimination.' : input.name === 'returning' ? 'Requires 8-20 queens and a Regular or Legacy season.' : 'Available in Regular only.' : '';
     });
   };
   form.addEventListener('change', syncOptions);
@@ -1284,7 +1287,7 @@ function shuffleEntranceCast(queens) {
   return order;
 }
 function createEntranceSession(queens, options) {
-  options = window.DRSeason.normalizeOptions(options);
+  options = window.DRSeason.normalizeOptions(options, queens.length);
   const order = shuffleEntranceCast(queens);
   return {
     options: { ...options },
