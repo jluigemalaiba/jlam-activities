@@ -2,7 +2,7 @@
   'use strict';
   const E = window.DRSeason;
   const LABELS = { relationships: 'Connections', mini: 'Mini', maxi: 'Maxi', runway: 'Runway', untucked: 'Untucked', judging: 'Judging 1', deliberation: 'Judging 2', lipsync: 'Lipsync', lipstick: 'Lipstick Reveal', returnReveal: 'The Comeback', outcome: 'Results', track: 'Track Record', return: 'Return', qualification: 'Qualification', reunion: 'The Queens Return', finalists: 'Finalists', congeniality: 'Miss Congeniality', pairings: 'Pairings', crowning: 'Crowning', summary: 'Season Summary' };
-  const badge = (status, blocked = false) => `<span class="sim-status is-${String(status).toLowerCase()}${blocked ? ' is-blocked' : ''}"${blocked ? ' title="Blocked This Episode"' : status === 'LOW' ? ' title="Negative critiques, but safe from the bottom two"' : ''}>${status === 'RUNNERUP' ? 'RUNNER-UP' : status === 'GUEST' ? 'GUEST' : status === 'TOP2' ? 'TOP 2' : esc(status)}${blocked ? '/BLCK' : ''}</span>`;
+  const badge = (status, blocked = false, displayLabel = null) => `<span class="sim-status is-${String(status).toLowerCase().replace(/[^a-z0-9_-]/g, '-')}${blocked ? ' is-blocked' : ''}"${blocked ? ' title="Blocked This Episode"' : status === 'LOW' ? ' title="Negative critiques, but safe from the bottom two"' : ''}>${displayLabel ? esc(displayLabel) : status === 'RUNNERUP' ? 'RUNNER-UP' : status === 'GUEST' ? 'GUEST' : status === 'TOP2' ? 'TOP 2' : esc(status)}${blocked ? '/BLCK' : ''}</span>`;
   const legendaryStar = () => '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.8 1.2 6.9-6.2-3.3-6.2 3.3L7 14.1 2 9.3l6.9-1z"/></svg>';
 
   function steps(ep) {
@@ -295,7 +295,9 @@
         `<section id="sim-judging-scores" class="sim-judging-grid" aria-label="Placements and judging scores">${placementCards.join('')}</section>` + (s.options.season === 'All Winners' ? legendaryAwards(ep) : '');
     }
     function spotifyPlayer(track) {
-      const player = track.spotify ? `<div class="sim-spotify-frame" data-spotify-track="${esc(track.spotify)}" data-spotify-title="${esc(`Spotify: ${track.title} by ${track.artist}`)}" tabindex="0" role="group" aria-label="Spotify player; scroll horizontally if needed"><div data-spotify-mount></div></div>` : `<p class="sim-player-note">${esc(track.title)} &mdash; ${esc(track.artist)}</p>`;
+      const canonical = E.SONGS.find(song => song.spotify === track.spotify || song.spotifyAlternates?.includes(track.spotify)) || track;
+      const tracks = [...new Set([canonical.spotify, ...(canonical.spotifyAlternates || []), track.spotify, ...(track.spotifyAlternates || [])].filter(Boolean))];
+      const player = track.spotify ? `<div class="sim-spotify-frame" data-spotify-track="${esc(tracks[0])}" data-spotify-tracks="${esc(JSON.stringify(tracks))}" data-spotify-title="${esc(`Spotify: ${track.title} by ${track.artist}`)}" tabindex="0" role="group" aria-label="Spotify player; scroll horizontally if needed"><div data-spotify-mount></div></div>` : `<p class="sim-player-note">${esc(track.title)} &mdash; ${esc(track.artist)}</p>`;
       return `<section class="sim-lipsync-music w-100" aria-label="Lip-sync song">${player}<p class="sim-player-note">Used in ${esc(track.source)}</p></section>`;
     }
     function bindSpotifyPlayers() {
@@ -303,6 +305,8 @@
       if (!frames.length) return;
       let disposed = false;
       const controllers = new Set();
+      const timers = new Set();
+      const generations = new WeakMap();
       const playerWidth = frame => Math.max(280, frame.clientWidth);
       const resize = frame => {
         const player = frame.querySelector('iframe');
@@ -332,21 +336,52 @@
       const onResize = () => frames.forEach(resize);
       if (!observer) window.addEventListener('resize', onResize);
       spotifyAPI().then(api => {
-        if (disposed) return;
-        frames.forEach(frame => {
-          if (!frame.isConnected) return;
+        const mount = (frame, attempt = 0) => {
+          if (disposed || !frame.isConnected) return;
+          const tracks = JSON.parse(frame.dataset.spotifyTracks || '[]');
+          const track = tracks[attempt] || frame.dataset.spotifyTrack;
+          frame.dataset.spotifyTrack = track;
+          const generation = (generations.get(frame) || 0) + 1;
+          generations.set(frame, generation);
+          const element = document.createElement('div');
+          frame.replaceChildren(element);
+          let controller;
+          const current = () => !disposed && frame.isConnected && generations.get(frame) === generation;
+          const timer = setTimeout(() => {
+            timers.delete(timer);
+            if (!current()) return;
+            if (controller && controllers.delete(controller)) controller.destroy();
+            if (attempt + 1 < tracks.length) mount(frame, attempt + 1);
+            else { generations.set(frame, generation + 1); fallback(frame); }
+          }, 8000);
+          timers.add(timer);
           try {
-            api.createController(frame.querySelector('[data-spotify-mount]'), { url: `https://open.spotify.com/track/${frame.dataset.spotifyTrack}?theme=0`, width: playerWidth(frame), height: 152 }, controller => {
-              if (disposed) { controller.destroy(); return; }
+            api.createController(element, { url: `https://open.spotify.com/track/${track}?theme=0`, width: playerWidth(frame), height: 152 }, created => {
+              if (!current()) { created.destroy(); return; }
+              controller = created;
               controllers.add(controller);
               resize(frame);
-              controller.addListener('ready', () => { if (!disposed) resize(frame); });
+              controller.addListener('ready', () => {
+                if (!current()) return;
+                clearTimeout(timer);
+                timers.delete(timer);
+                resize(frame);
+              });
             });
-          } catch { fallback(frame); }
-        });
+          } catch {
+            clearTimeout(timer);
+            timers.delete(timer);
+            if (controller && controllers.delete(controller)) controller.destroy();
+            if (attempt + 1 < tracks.length) mount(frame, attempt + 1);
+            else { generations.set(frame, generation + 1); fallback(frame); }
+          }
+        };
+        frames.forEach(frame => mount(frame));
       }).catch(() => frames.forEach(fallback));
       shell.disposePlayers = () => {
         disposed = true;
+        timers.forEach(timer => clearTimeout(timer));
+        timers.clear();
         observer?.disconnect();
         if (!observer) window.removeEventListener('resize', onResize);
         controllers.forEach(controller => controller.destroy());
@@ -642,11 +677,12 @@
       }).join('')}</div><div class="sim-table-scroll table-responsive" tabindex="0" aria-label="Star awards and blocks by episode"><table class="sim-star-history"><caption class="visually-hidden">Legendary Extravaganza Star awards, denied stars, and blocks by episode</caption><thead><tr><th scope="col">Episode</th><th scope="col">Star Recipients</th><th scope="col">Star Denied</th><th scope="col">Blocked Next Episode</th></tr></thead><tbody>${episodes.map(ep => `<tr><th scope="row">EP ${ep.number}</th><td>${ep.starAwards.map(id => `<div class="sim-star-history-queen">${identity(id, '')}<span class="sim-star-credit">+${E.starAward(ep, id)} ${E.starAward(ep, id) === 1 ? 'Star' : 'Stars'}</span></div>`).join('')}</td><td>${ep.deniedStar ? `<div class="sim-star-history-queen">${identity(ep.deniedStar, '')}<span class="sim-star-debit">0 Stars &middot; Blocked</span></div>` : '<span class="sim-dash">None</span>'}</td><td>${ep.blocked ? identity(ep.blocked, '') : '<span class="sim-dash">None</span>'}</td></tr>`).join('')}</tbody></table></div></section>`;
     }
     function trackCell(ep, id) {
-      const status = ep.placements[id];
+      const placement = E.trackPlacement(ep, id);
+      const status = placement.status;
       const blocked = status && status !== 'GUEST' && blockedQueen(ep) === id;
       const earned = E.starAward(ep, id);
       const starRound = s.options.season === 'All Winners' && ep.kind === 'competition' && status && status !== 'GUEST';
-      return `<td title="${esc(ep.title)}${blocked ? ' / Blocked This Episode' : ''}${earned ? ` / Earned ${earned} ${earned === 1 ? 'Star' : 'Stars'}` : ''}">${status ? badge(status, blocked) : '<span class="sim-dash">&mdash;</span>'}${starRound && earned ? `<small class="sim-star">+${earned} ${earned === 1 ? 'Star' : 'Stars'}</small>` : ''}</td>`;
+      return `<td title="${esc(ep.title)}${placement.note ? ` / ${esc(placement.note)}` : ''}${blocked ? ' / Blocked This Episode' : ''}${earned ? ` / Earned ${earned} ${earned === 1 ? 'Star' : 'Stars'}` : ''}">${status ? badge(status, blocked, placement.label) : '<span class="sim-dash">&mdash;</span>'}${starRound && earned ? `<small class="sim-star">+${earned} ${earned === 1 ? 'Star' : 'Stars'}</small>` : ''}</td>`;
     }
     function outcomePage(ep) {
       if (ep.kind === 'return') return pageTitle(`EPISODE ${ep.number} / THE COMEBACK`, ep.returned.length ? 'One More Entrance.' : 'The Door Stays Closed.') + returnRevealPage({ ...ep, returnRevealPhase: 'revealed' }) + (ep.votes?.length ? returnVoteBreakdown(ep) : '');
@@ -665,7 +701,7 @@
     function trackRecord() {
       const ranks = seasonRanks(s);
       const order = (s.status === 'complete' ? s.standings : [...s.active, ...[...s.eliminated].reverse()]).filter(id => s.introducedIds.includes(id));
-      return `<div class="sim-table-scroll" tabindex="0" aria-label="Season's Track Record; scroll horizontally"><table class="sim-track${s.options.season === 'All Winners' ? ' is-all-winners' : ''}"><caption>Season's track record and points per episode</caption><thead><tr><th scope="col" class="sim-rank-column">Rank</th><th scope="col" class="sim-queen-column text-center">Queen</th>${s.episodes.map((ep, i) => `<th scope="col"><button type="button" data-history="${i}" title="${esc(ep.title)}">EP ${ep.number}</button></th>`).join('')}<th scope="col">PPE</th>${s.options.season === 'All Winners' ? '<th scope="col">Stars</th>' : ''}</tr></thead><tbody>${order.map(id => `<tr><td class="sim-rank-column"><span class="sim-rank ${ranks[id] ? '' : 'is-pending'}">${rankLabel(ranks[id], ranks)}</span></td><th scope="row" class="sim-queen-column">${identity(id)}</th>${s.episodes.map(ep => trackCell(ep, id)).join('')}<td class="sim-ppe">${E.ppe(s, id).toFixed(2)}</td>${s.options.season === 'All Winners' ? `<td class="sim-ppe">${s.stars[id]}</td>` : ''}</tr>`).join('')}</tbody></table></div><div class="sim-track-legend">${Object.keys(E.PPE).map(status => badge(status)).join('')}${badge('RET')}${badge('CUT')}${s.options.season === 'All Winners' ? '<span class="sim-status is-blocked" title="Blocked This Episode; no star can be earned">BLCK</span>' : ''}</div>`;
+      return `<div class="sim-table-scroll" tabindex="0" aria-label="Season's Track Record; scroll horizontally"><table class="sim-track${s.options.season === 'All Winners' ? ' is-all-winners' : ''}"><caption>Season's track record and points per episode</caption><thead><tr><th scope="col" class="sim-rank-column">Rank</th><th scope="col" class="sim-queen-column text-center">Queen</th>${s.episodes.map((ep, i) => `<th scope="col" class="sim-episode-column"><button type="button" data-history="${i}" title="${esc(ep.title)}"><span>EP ${ep.number}</span><small>${esc(ep.title)}</small></button></th>`).join('')}<th scope="col">PPE</th>${s.options.season === 'All Winners' ? '<th scope="col">Stars</th>' : ''}</tr></thead><tbody>${order.map(id => `<tr><td class="sim-rank-column"><span class="sim-rank ${ranks[id] ? '' : 'is-pending'}">${rankLabel(ranks[id], ranks)}</span></td><th scope="row" class="sim-queen-column">${identity(id)}</th>${s.episodes.map(ep => trackCell(ep, id)).join('')}<td class="sim-ppe">${E.ppe(s, id).toFixed(2)}</td>${s.options.season === 'All Winners' ? `<td class="sim-ppe">${s.stars[id]}</td>` : ''}</tr>`).join('')}</tbody></table></div><div class="sim-track-legend">${Object.keys(E.PPE).map(status => badge(status)).join('')}${badge('RUN')}${badge('RET')}${badge('WIN/RTRN')}${badge('CUT')}${s.options.season === 'All Winners' ? '<span class="sim-status is-blocked" title="Blocked This Episode; no star can be earned">BLCK</span>' : ''}</div>`;
     }
     function lipSyncHistoryTable() {
       const rows = s.episodes.flatMap(ep => ep.lipSyncs.map(match => ({ ep, match })));

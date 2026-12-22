@@ -72,7 +72,7 @@
     ["Loka Loka", "Queen Manica Money", "20yweHMYbPzbZG4N2xSQrl", "PH S3 E8"],
     ["Hush", "Yassi Pressman, Nadine Lustre", "62GH7JEeulGakUIeCcDFmR", "PH S3 E8"],
     ["Ligaw-Tingin", "Leah Navarro", "60SLgHnf1RS8VuwllkAiVM", "PH S3 E8"],
-    ["Isa Pang Araw", "Sarah Geronimo", "6XVqiwwC0mHAMIzctUZWkK", "PH S3 E9"],
+    ["Isa Pang Araw", "Sarah Geronimo", "1KbQcIJWNlL0e9a81k1Fls", "PH S3 E9"],
     ["Lipad Ng Pangarap (feat. Regine Velasquez)", "Angeline Quinto, Regine Velasquez", "4f6nLGwAhgDKGLgYFLXg4v", "PH S3 E10"],
     ["No Apology (Wala Akong Paki)", "Karencitta", "6G3tTLzjROxw2KpZjUvICy", "PH S4 E1"],
     ["Dilaw", "Maki", "2ADSh3Mp744n2586tpUtIW", "PH S4 E2"],
@@ -100,7 +100,7 @@
     ["Race Car", "Calista", "5UhQBEV8sUkc2wuokFRuHd", "PH Slaysian Royale S1 E8"],
     ["Power (Miss Universe Philippines 2022)", "Morissette, Empire.PH Music", "0WNF8xRRuzppwpHPDouUTs", "PH Slaysian Royale S1 E9"],
     ["BORN TO DO DRAG", "Marina Summers, Moophs", "6yMrZIuwJsn1HH7kaseXLH", "PH Slaysian Royale S1 E10"],
-  ].map(([title, artist, spotify, source]) => ({ title, artist, spotify, source, spotifySearch: `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}` }));
+  ].map(([title, artist, spotify, source]) => ({ title, artist, spotify, source, ...(title === 'Isa Pang Araw' ? { spotifyAlternates: ['6XVqiwwC0mHAMIzctUZWkK'] } : {}), spotifySearch: `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`)}` }));
   const CHALLENGES = [
     { id: 'girlgroup', label: 'Girl Groups', min: 8, max: 12, skill: 'dance', core: true, titles: ['Bida Ka, Beks', 'A Round of Haplos', 'Alarma!'], brief: 'Two groups of queens bring a Filipino pop concept to life through choreography, stage presence, and teamwork.' },
     { id: 'snatch', label: 'Snatch Game', min: 8, skill: 'comedy', core: true, titles: ['Snatch Game, Enebe?'], brief: 'Bring a celebrity impersonation to life with quick answers, sharp timing, and a character that stays funny.' },
@@ -251,7 +251,7 @@
   }
   function song(s) {
     const trackKey = track => track.spotify || track.spotifySearch;
-    const available = SONGS.filter(track => !s.usedSongs.includes(trackKey(track)));
+    const available = SONGS.filter(track => ![trackKey(track), ...(track.spotifyAlternates || [])].some(id => s.usedSongs.includes(id)));
     const track = pick(s, available.length ? available : SONGS);
     if (!available.length) s.usedSongs = [];
     s.usedSongs.push(trackKey(track));
@@ -948,12 +948,14 @@
             }
             const match = battle(s, round.slice(i, i + 2), `Return LaLaPaRuZa / Round ${roundNumber}`, ep);
             match.returnRound = roundNumber;
+            match.tournamentRound = roundNumber;
             if (roundNumber === 1) ep.openingMatches.push([...match.participants]);
             next.push(match.winners[0]);
           }
           round = shuffle(s, next);
           roundNumber++;
         }
+        if (ep.lipSyncs.length) ep.lipSyncs.at(-1).isTournamentFinal = true;
         ep.returnWinner = ep.candidates.includes(round[0]) ? round[0] : null;
         ep.defendingWinner = ep.returnWinner ? null : round[0];
       } else if (ep.candidates.length === 1) {
@@ -961,6 +963,8 @@
         ep.soloReturn = true;
       } else {
         const match = battle(s, ep.candidates, 'Lip Sync For Your Return', ep);
+        match.tournamentRound = 1;
+        match.isTournamentFinal = true;
         ep.openingMatches.push([...match.participants]);
         ep.returnWinner = match.winners[0];
       }
@@ -1014,18 +1018,23 @@
         ep.note = 'The top-two lip-sync winner chooses one of the bottom two to eliminate. Relationships and strategy influence the lipstick.';
       }
     } else if (c.id === 'lalaparuza') {
-      let unsafe = shuffle(s, ep.participants), survivors = [];
+      let unsafe = shuffle(s, ep.participants), survivors = [], roundNumber = 1;
+      ep.survivalByes = [];
       while (unsafe.length > 2) {
-        if (unsafe.length === 3) { const match = battle(s, unsafe, 'LaLaPaRuZa three-way survival', ep); survivors.push(...match.winners); unsafe = [...match.losers]; break; }
+        if (unsafe.length === 3) { const match = battle(s, unsafe, 'LaLaPaRuZa three-way survival', ep); match.tournamentRound = roundNumber++; survivors.push(...match.winners); unsafe = [...match.losers]; break; }
         const next = [];
         for (let i = 0; i < unsafe.length; i += 2) {
-          if (!unsafe[i + 1]) { survivors.push(unsafe[i]); continue; }
+          if (!unsafe[i + 1]) { ep.survivalByes.push({ id: unsafe[i], round: roundNumber }); survivors.push(unsafe[i]); continue; }
           const match = battle(s, unsafe.slice(i, i + 2), 'LaLaPaRuZa survival round', ep);
+          match.tournamentRound = roundNumber;
           survivors.push(match.winners[0]); next.push(match.losers[0]);
         }
         unsafe = next;
+        roundNumber++;
       }
       const final = battle(s, unsafe, 'Lip Sync for Your Life', ep);
+      final.tournamentRound = roundNumber;
+      final.isTournamentFinal = true;
       ep.placements[final.winners[0]] = 'BTM2'; ep.placements[final.losers[0]] = 'ELIM';
       ep.eliminated = [...final.losers];
       const star = ep.ranking.find(id => survivors.includes(id));
@@ -1046,6 +1055,49 @@
       const low = ep.ranking.at(hasBottomTwo ? -3 : -1);
       if (low && ep.placements[low] === 'SAFE') ep.placements[low] = 'LOW';
     }
+  }
+  function tournamentMatches(ep) {
+    let round = 1;
+    const seen = new Set();
+    return ep.lipSyncs.map((match, index) => {
+      if (match.participants.some(id => seen.has(id))) { round++; seen.clear(); }
+      match.participants.forEach(id => seen.add(id));
+      return { match, round: match.tournamentRound || match.returnRound || round, final: Boolean(match.isTournamentFinal || index === ep.lipSyncs.length - 1) };
+    });
+  }
+  function survivalByes(ep, rounds) {
+    if (ep.survivalByes) return ep.survivalByes;
+    let unsafe = [...ep.participants];
+    const byes = [];
+    for (const round of [...new Set(rounds.map(row => row.round))]) {
+      const matches = rounds.filter(row => row.round === round).map(row => row.match);
+      const played = new Set(matches.flatMap(match => match.participants));
+      unsafe.filter(id => !played.has(id)).forEach(id => byes.push({ id, round }));
+      unsafe = matches.flatMap(match => match.losers);
+    }
+    return byes;
+  }
+  function trackPlacement(ep, id) {
+    const status = ep.placements[id];
+    const returning = ep.kind === 'return' && ep.method === 'LaLaPaRuZa';
+    const challenge = ep.kind === 'competition' && ep.challenge?.id === 'lalaparuza' && ep.lipSyncs.some(match => match.tournamentRound || /lalaparuza/i.test(match.type));
+    if (returning || challenge) {
+      const rounds = tournamentMatches(ep);
+      const last = [...rounds].reverse().find(({ match }) => match.participants.includes(id));
+      const ordinal = number => `${number}${number % 100 >= 11 && number % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[number % 10] || 'th')}`;
+      const bye = challenge ? survivalByes(ep, rounds).find(bye => bye.id === id) : null;
+      if (bye && (!last || bye.round > last.round)) return { status: 'WIN-RND', label: `WIN ${ordinal(bye.round)} RND`, note: 'Advanced With A Bye' };
+      if (returning && ep.returnWinner === id) return { status: 'WIN/RTRN' };
+      if (returning && ep.defendingWinner === id) return { status: 'WIN' };
+      if (last) {
+        if (returning && last.match.losers.includes(id)) return { status: 'LOST-RND', label: last.final ? 'Lost Final RND' : `Lost ${ordinal(last.round)} RND` };
+        if (challenge) {
+          if (ep.eliminated.includes(id)) return { status: 'ELIM' };
+          if (last.match.winners.includes(id)) return { status: last.final ? 'WIN-LAST-BTM2' : 'WIN-RND', label: last.final ? 'WIN Last RND/BTM 2' : `WIN ${ordinal(last.round)} RND` };
+        }
+      }
+    }
+    return { status: status || (ep.activeBefore?.includes(id) ? 'RUN' : null) };
   }
   function starAward(ep, id) {
     if (!ep.starAwards?.includes(id)) return 0;
@@ -1183,7 +1235,7 @@
     return ep;
   }
   function coreNotes(s) { return CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id)).map(c => `${c.label}: not scheduled because no eligible round remained (${c.min}${c.max ? '-' + c.max : '+'} queens required).`); }
-  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
+  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, trackPlacement, tournamentMatches, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.DRSeason = api;
 })(typeof window !== 'undefined' ? window : globalThis);

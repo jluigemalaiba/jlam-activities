@@ -1157,6 +1157,31 @@
     border-color: #8fe1ac;
 }
 
+.sim-status.is-run,
+.sim-status.is-win-rnd {
+    color: #17351d;
+    background: #9ddd91;
+    border-color: #ccf3c5;
+}
+
+.sim-status.is-win-rtrn {
+    color: #fff;
+    background: #8b16da;
+    border-color: #d9a0ff;
+}
+
+.sim-status.is-lost-rnd {
+    color: #4d1c42;
+    background: #ead0e7;
+    border-color: #ffc9ee;
+}
+
+.sim-status.is-win-last-btm2 {
+    color: #fff;
+    background: #8e3b50;
+    border-color: #fab4ba;
+}
+
 .sim-status.is-top2 {
     color: #fff;
     background: #33439b;
@@ -2789,6 +2814,37 @@
     font-size: .63rem;
     font-weight: 800;
     border-radius: 4px;
+}
+
+.sim-track .sim-episode-column {
+    width: 164px;
+    min-width: 164px;
+    vertical-align: top;
+}
+
+.sim-track .sim-episode-column button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 6px;
+}
+
+.sim-episode-column button>span {
+    font-size: .72rem;
+}
+
+.sim-episode-column button>small {
+    display: block;
+    max-width: 140px;
+    color: #ffffffd9;
+    font-family: var(--bs-body-font-family, sans-serif);
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .sim-track .sim-rank-column {
