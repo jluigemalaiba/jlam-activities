@@ -724,8 +724,8 @@
         CUT: 'Did not qualify for the All Winners finale after the star ranking and tie-breakers.',
         BLCK: 'Cannot earn stars in the affected episode. The placement still counts toward PPE.',
         WINNER: "Won the season and the title of the Philippines' Next Drag Superstar.",
+        FINALIST: 'Qualified for the Grand Finale.',
         RUNNERUP: 'Finished the season as the first runner-up.',
-        FINALIST: 'Qualified for the grand finale.',
         GUEST: 'Performed as a guest without earning additional PPE points or stars.'
       };
       const items = [...Object.keys(E.PPE), 'RUN', 'RET', 'WIN/RTRN'].map(status => ({ status, description: descriptions[status] }));
