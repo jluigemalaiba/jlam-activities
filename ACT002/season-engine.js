@@ -597,20 +597,22 @@
     s.allWinnersRounds = Math.max(8, Math.min(12, cast.length + 2));
     return s;
   }
-  function song(s) {
+  function song(s, excluded = []) {
     const trackKey = (track) => track.spotify || track.spotifySearch;
-    const available = SONGS.filter(
+    const excludedKeys = new Set(excluded.map(trackKey));
+    const candidates = SONGS.filter((track) => !excludedKeys.has(trackKey(track)));
+    const available = candidates.filter(
       (track) =>
         ![trackKey(track), ...(track.spotifyAlternates || [])].some((id) =>
           s.usedSongs.includes(id),
         ),
     );
-    const track = pick(s, available.length ? available : SONGS);
+    const track = pick(s, available.length ? available : candidates);
     if (!available.length) s.usedSongs = [];
     s.usedSongs.push(trackKey(track));
     return { ...track };
   }
-  function battle(s, ids, type, ep) {
+  function battle(s, ids, type, ep, selectedSong = null) {
     const scores = ids.map((id) => ({
       id,
       score: queen(s, id).skills.lipsync * 0.4 + random(s) * 60,
@@ -621,12 +623,156 @@
       participants: [...ids],
       winners: [scores[0].id],
       losers: scores.slice(1).map((q) => q.id),
-      song: song(s),
+      song: selectedSong ? { ...selectedSong } : song(s),
       scores,
       outcome: "win",
     };
     ep.lipSyncs.push(match);
     return match;
+  }
+  function tournamentSongCount(size, mode) {
+    let count = 0;
+    while (size > 3) {
+      const matches = Math.floor(size / 2);
+      count += matches;
+      size = mode === "return" ? matches : size - matches;
+    }
+    return count + (size > 1 ? 1 : 0);
+  }
+  function createTournament(s, ep, entrants, mode) {
+    const pool = [];
+    const count = tournamentSongCount(entrants.length, mode);
+    while (pool.length < count) pool.push(song(s, pool));
+    const availableSongs = pool.map((_, index) => index);
+    const rounds = [];
+    let remaining = [...entrants];
+    while (remaining.length > 1) {
+      const final = remaining.length <= 3;
+      const round = {
+        number: rounds.length + 1,
+        entrants: [...remaining],
+        matchIndexes: [],
+        final,
+        byes: [],
+      };
+      const unpaired = [...remaining];
+      while (unpaired.length) {
+        const availableQueens = [...unpaired];
+        const drawn = pick(s, unpaired);
+        unpaired.splice(unpaired.indexOf(drawn), 1);
+        const opponent = unpaired
+          .map((id) => ({
+            id,
+            preference:
+              -relationship(s, drawn, id) * 0.25 -
+              queen(s, id).skills.lipsync * 0.45 +
+              random(s) * 100,
+          }))
+          .sort((a, b) => b.preference - a.preference)[0].id;
+        unpaired.splice(unpaired.indexOf(opponent), 1);
+        const participants = [drawn, opponent];
+        if (final || unpaired.length === 1) participants.push(...unpaired.splice(0));
+        const poolIndex = pick(s, availableSongs);
+        const type = final
+          ? mode === "return"
+            ? "Ultimate Lip Sync For Your Return"
+            : "Ultimate Lip Sync For Your Life"
+          : `LaLaPaRuZa / Round ${round.number}`;
+        const match = battle(s, participants, type, ep, pool[poolIndex]);
+        if (final && mode === "survival" && participants.length === 3) {
+          match.winners = match.scores.slice(0, 2).map((row) => row.id);
+          match.losers = [match.scores.at(-1).id];
+        }
+        match.tournamentRound = round.number;
+        match.isTournamentFinal = final;
+        match.poolIndex = poolIndex;
+        match.selection = { drawn, opponent, songChooser: opponent, availableQueens };
+        availableSongs.splice(availableSongs.indexOf(poolIndex), 1);
+        round.matchIndexes.push(ep.lipSyncs.length - 1);
+      }
+      const matches = round.matchIndexes.map((index) => ep.lipSyncs[index]);
+      round.winners = matches.flatMap((match) => match.winners);
+      round.losers = matches.flatMap((match) => match.losers);
+      round.advance = final ? [] : mode === "return" ? round.winners : round.losers;
+      rounds.push(round);
+      if (final) break;
+      remaining = [...round.advance];
+    }
+    ep.tournament = { version: 1, mode, pool, rounds };
+    return ep.tournament;
+  }
+  function ensureTournament(s, ep) {
+    if (ep.tournament) return ep.tournament;
+    const returning = ep.kind === "return" && ep.method === "LaLaPaRuZa";
+    if (!returning && !(ep.kind === "competition" && ep.challenge?.id === "lalaparuza"))
+      return null;
+    if (!ep.lipSyncs.length) return null;
+    const grouped = new Map();
+    for (const { match, round, final } of tournamentMatches(ep)) {
+      if (!grouped.has(round))
+        grouped.set(round, { number: round, matchIndexes: [], final: false, byes: [] });
+      const row = grouped.get(round);
+      const index = ep.lipSyncs.indexOf(match);
+      row.matchIndexes.push(index);
+      row.final ||= final;
+      match.poolIndex = index;
+      match.selection ||= {
+        drawn: match.participants[0],
+        opponent: match.participants[1],
+        songChooser: match.participants[1],
+        availableQueens: [],
+      };
+    }
+    const rounds = [...grouped.values()];
+    let entrants = returning ? ep.returnEntrants || ep.candidates : ep.participants;
+    for (const round of rounds) {
+      round.entrants = [...entrants];
+      const matches = round.matchIndexes.map((index) => ep.lipSyncs[index]);
+      const played = new Set(matches.flatMap((match) => match.participants));
+      round.byes = entrants.filter((id) => !played.has(id));
+      const unpaired = [...entrants];
+      for (const match of matches) {
+        match.selection.availableQueens = [...unpaired];
+        match.participants.forEach((id) => {
+          const index = unpaired.indexOf(id);
+          if (index !== -1) unpaired.splice(index, 1);
+        });
+      }
+      round.winners = [...matches.flatMap((match) => match.winners), ...round.byes];
+      round.losers = matches.flatMap((match) => match.losers);
+      round.advance = round.final ? [] : returning ? round.winners : round.losers;
+      entrants = round.advance;
+    }
+    ep.tournament = {
+      version: 1,
+      mode: returning ? "return" : "survival",
+      pool: ep.lipSyncs.map((match) => ({ ...match.song })),
+      rounds,
+    };
+    return ep.tournament;
+  }
+  function prepareSurvivalTournament(s, ep) {
+    const tournament = createTournament(s, ep, ep.participants, "survival");
+    const final = ep.lipSyncs.at(-1);
+    ep.participants.forEach((id) => {
+      ep.placements[id] = "SAFE";
+    });
+    final.winners.forEach((id) => {
+      ep.placements[id] = "BTM2";
+    });
+    ep.eliminated = [...final.losers];
+    ep.eliminated.forEach((id) => {
+      ep.placements[id] = "ELIM";
+    });
+    ep.scores = ep.participants.map((id) => {
+      const scores = ep.lipSyncs.flatMap((match) => match.scores.filter((row) => row.id === id));
+      const total = scores.reduce((sum, row) => sum + row.score, 0) / scores.length;
+      return { id, performance: Math.round(total), runway: null, total };
+    });
+    ep.ranking = [...ep.scores].sort((a, b) => b.total - a.total).map((row) => row.id);
+    const winner = ep.ranking.find((id) => tournament.rounds[0].winners.includes(id));
+    if (winner && ep.placements[winner] === "SAFE") ep.placements[winner] = "WIN";
+    ep.survivalByes = [];
   }
   const UNTUCKED_LINES = {
     showmance: [
@@ -1077,7 +1223,12 @@
           (c.id === "girlgroup" &&
             s.options.season === "All Winners" &&
             !s.coreDone.includes("girlgroup"))) &&
-        (s.options.season === "Regular" || c.id !== "lalaparuza"),
+        (c.id !== "lalaparuza" ||
+          (s.options.season === "Regular" &&
+            !(
+              s.options.premiere.includes("Non-Elimination") &&
+              s.competitionCount < (s.groups.length === 2 ? 2 : 1)
+            ))),
     );
   }
   function scheduleChallenge(s, ids, split) {
@@ -1543,43 +1694,17 @@
       ep.defenders = ep.returnEntrants.filter((id) => s.active.includes(id));
       ep.openingMatches = [];
       ep.openingByes = [];
-      if (ep.returnMode === "bracket") {
-        let round = [...ep.returnEntrants],
-          roundNumber = 1;
-        while (round.length > 1) {
-          const next = [];
-          for (let i = 0; i < round.length; i += 2) {
-            if (!round[i + 1]) {
-              next.push(round[i]);
-              if (roundNumber === 1) ep.openingByes.push(round[i]);
-              continue;
-            }
-            const match = battle(
-              s,
-              round.slice(i, i + 2),
-              `Return LaLaPaRuZa / Round ${roundNumber}`,
-              ep,
-            );
-            match.returnRound = roundNumber;
-            match.tournamentRound = roundNumber;
-            if (roundNumber === 1) ep.openingMatches.push([...match.participants]);
-            next.push(match.winners[0]);
-          }
-          round = shuffle(s, next);
-          roundNumber++;
-        }
-        if (ep.lipSyncs.length) ep.lipSyncs.at(-1).isTournamentFinal = true;
-        ep.returnWinner = ep.candidates.includes(round[0]) ? round[0] : null;
-        ep.defendingWinner = ep.returnWinner ? null : round[0];
-      } else if (ep.candidates.length === 1) {
-        ep.returnWinner = ep.candidates[0];
+      if (ep.returnEntrants.length === 1) {
+        ep.returnWinner = ep.returnEntrants[0];
         ep.soloReturn = true;
       } else {
-        const match = battle(s, ep.candidates, "Lip Sync For Your Return", ep);
-        match.tournamentRound = 1;
-        match.isTournamentFinal = true;
-        ep.openingMatches.push([...match.participants]);
-        ep.returnWinner = match.winners[0];
+        const tournament = createTournament(s, ep, ep.returnEntrants, "return");
+        ep.openingMatches = tournament.rounds[0].matchIndexes.map((index) => [
+          ...ep.lipSyncs[index].participants,
+        ]);
+        const winner = ep.lipSyncs.at(-1).winners[0];
+        ep.returnWinner = ep.candidates.includes(winner) ? winner : null;
+        ep.defendingWinner = ep.returnWinner ? null : winner;
       }
     }
     return ep;
@@ -1597,8 +1722,34 @@
     ep.returnWinner = id;
     ep.needsChoice = false;
   }
+  function chooseEpisodeTwist(s, ep) {
+    if (
+      s.options.season !== "Regular" ||
+      ep.kind !== "competition" ||
+      ep.nonElimination ||
+      ep.challenge.id === "lalaparuza"
+    )
+      return null;
+    const remainingEliminations = s.active.length - s.finaleSize;
+    if (remainingEliminations < 1) return null;
+    const shantay = s.options.doubleShantay === "Double Shantay" && !s.twists.usedShantay;
+    const sashay =
+      s.options.doubleSashay === "Double Sashay" &&
+      !s.twists.usedSashay &&
+      remainingEliminations >= 2;
+    if (shantay && sashay && remainingEliminations === 2) return "Double shantay";
+    const candidates = [];
+    if (shantay && random(s) < 1 / remainingEliminations) candidates.push("Double shantay");
+    if (sashay && random(s) < 1 / (remainingEliminations - 1)) candidates.push("Double sashay");
+    if (candidates.length === 0) return null;
+    return candidates.length === 1 ? candidates[0] : pick(s, candidates);
+  }
   function scoreCompetition(s, ep) {
     const c = ep.challenge;
+    if (c.id === "lalaparuza") {
+      prepareSurvivalTournament(s, ep);
+      return;
+    }
     ep.scores = ep.participants.map((id) => {
       const q = queen(s, id);
       const performance =
@@ -1683,42 +1834,6 @@
         ep.note =
           "The top-two lip-sync winner chooses one of the bottom two to eliminate. Relationships and strategy influence the lipstick.";
       }
-    } else if (c.id === "lalaparuza") {
-      let unsafe = shuffle(s, ep.participants),
-        survivors = [],
-        roundNumber = 1;
-      ep.survivalByes = [];
-      while (unsafe.length > 2) {
-        if (unsafe.length === 3) {
-          const match = battle(s, unsafe, "LaLaPaRuZa three-way survival", ep);
-          match.tournamentRound = roundNumber++;
-          survivors.push(...match.winners);
-          unsafe = [...match.losers];
-          break;
-        }
-        const next = [];
-        for (let i = 0; i < unsafe.length; i += 2) {
-          if (!unsafe[i + 1]) {
-            ep.survivalByes.push({ id: unsafe[i], round: roundNumber });
-            survivors.push(unsafe[i]);
-            continue;
-          }
-          const match = battle(s, unsafe.slice(i, i + 2), "LaLaPaRuZa survival round", ep);
-          match.tournamentRound = roundNumber;
-          survivors.push(match.winners[0]);
-          next.push(match.losers[0]);
-        }
-        unsafe = next;
-        roundNumber++;
-      }
-      const final = battle(s, unsafe, "Lip Sync for Your Life", ep);
-      final.tournamentRound = roundNumber;
-      final.isTournamentFinal = true;
-      ep.placements[final.winners[0]] = "BTM2";
-      ep.placements[final.losers[0]] = "ELIM";
-      ep.eliminated = [...final.losers];
-      const star = ep.ranking.find((id) => survivors.includes(id));
-      if (star) ep.placements[star] = "WIN";
     } else {
       ep.placements[top] = "WIN";
       ep.ranking.slice(1, 1 + highCount).forEach((id) => {
@@ -1729,16 +1844,13 @@
       bottom.forEach((id) => {
         ep.placements[id] = "BTM2";
       });
-      if (s.options.doubleShantay === "Double Shantay" && !s.twists.usedShantay) {
+      const twist = chooseEpisodeTwist(s, ep);
+      if (twist === "Double shantay") {
         ep.twist = "Double shantay";
         match.winners = [...bottom];
         match.losers = [];
         match.outcome = "double-shantay";
-      } else if (
-        s.options.doubleSashay === "Double Sashay" &&
-        !s.twists.usedSashay &&
-        s.active.length - 2 >= s.finaleSize
-      ) {
+      } else if (twist === "Double sashay") {
         ep.twist = "Double sashay";
         ep.eliminated = [...bottom];
         match.winners = [];
@@ -2162,8 +2274,13 @@
       ep.guestIds = guestIds;
       ep.title = challengeTitle(s, ep.challenge);
       ep.casting = casting(s, ep.challenge, ids, ep.title);
-      Object.assign(ep, scheduleRunway(s, ep.challenge.id === "design"));
-      ep.mini = mini(s, ids);
+      if (ep.challenge.id === "lalaparuza") {
+        ep.mini = null;
+        ep.runway = null;
+      } else {
+        Object.assign(ep, scheduleRunway(s, ep.challenge.id === "design"));
+        ep.mini = mini(s, ids);
+      }
       ep.nonElimination =
         s.options.season === "All Winners" ||
         s.active.length === s.finaleSize ||
@@ -2189,8 +2306,8 @@
                 : "Opening-Round Bye",
           };
         });
-      scheduleReading(s, ep);
-      ensureCritiqueOrder(s, ep);
+      if (ep.mini) scheduleReading(s, ep);
+      if (!ep.tournament) ensureCritiqueOrder(s, ep);
       if (largeGirlGroup)
         ep.note +=
           " This large All Winners cast uses two girl-group showcases. Each queen has one scored appearance; returning guest performers fill any short team and receive no second star or PPE score.";
@@ -2289,6 +2406,7 @@
     ensureFinaleJudging,
     trackPlacement,
     tournamentMatches,
+    ensureTournament,
     starAward,
     ensureStarAwards,
     ensureLipstickChoices,

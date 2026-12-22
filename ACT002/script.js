@@ -1359,6 +1359,7 @@ function disposeSeasonView(shell, includeEntrance = false) {
     "disposeLegends",
     "disposePlayers",
     "disposeLipSync",
+    "disposeTournament",
     "disposeAward",
     "disposeRelationships",
   ];
