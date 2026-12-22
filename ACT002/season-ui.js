@@ -272,22 +272,20 @@
       return pageTitle(`EPISODE ${ep.number} / JUDGING PART 1`, 'The shade is constructive.', 'The spotlight stays on, and the gloves come off. Who delivered the performance, and whose runway needs a little reworking?') + safeCall +
         `<section class="sim-panel sim-judging-announcement"><p>${announcement}</p></section>` +
         judgingCards(critiqued.map(id => {
-          const row = ep.scores.find(row => row.id === id);
-          const performance = row.performance >= 80 ? 'Your performance was confident, precise, and memorable.' : row.performance >= 60 ? 'Your performance had a clear idea, but needed more polish and commitment.' : 'Your performance lacked clarity. We needed stronger choices and a more controlled delivery.';
-          const runway = row.runway >= 85 ? 'The runway was exceptional: a complete fashion statement.' : row.runway >= 70 ? 'Your runway showed strong styling and a clear point of view.' : row.runway >= 50 ? 'The runway was solid, though the details could have been more refined.' : 'The runway needed a more considered silhouette and a cleaner finish.';
-          return `<article class="sim-panel sim-critique">${identity(id, '')}<div class="sim-critique-section"><h4>Performance</h4><p>${performance}</p></div><div class="sim-critique-section"><h4>Runway</h4><p>${runway}</p></div></article>`;
+          const feedback = E.critique(ep, id);
+          return `<article class="sim-panel sim-critique">${identity(id, '')}<div class="sim-critique-section"><h4>Performance</h4><p>${esc(feedback.performance)}</p></div><div class="sim-critique-section"><h4>Runway</h4><p>${esc(feedback.runway)}</p></div>${feedback.overall ? `<div class="sim-critique-section"><h4>Overall</h4><p>${esc(feedback.overall)}</p></div>` : ''}</article>`;
         }));
     }
     function deliberationPage(ep) {
       const tournament = ep.challenge.id === 'lalaparuza';
       const forWin = ep.nonElimination || s.options.season !== 'Regular';
       const descriptions = {
-        WIN: "Condragulations! Your performance rose above the rest. You are the winner of this week's challenge.",
+        WIN: "Condragulations! Your combined challenge and runway result rose above the rest. You are the winner of this week's challenge.",
         TOP2: 'You stood out for all the right reasons. You are one of the top two queens and will Lip Sync for the Win.',
-        HIGH: 'Your strong choices made a lasting impression. You earned your place among the best of the week. You are safe.',
+        HIGH: 'Your overall showing earned a place among the strongest of the week. You are safe.',
         SAFE: 'You have earned another week in the competition. Keep sharpening your point of view and turn a solid showing into a standout moment.',
-        LOW: 'Tonight, the details held you back. You are safe from elimination, but the judges need to see a stronger, more confident performance next week.',
-        BTM2: s.options.season === 'Lipsync For Your Legacy' ? 'Your performance left you vulnerable. You are up for elimination, and the winner of the Lip Sync for the Win will decide your fate.' : 'Tonight, your performance fell short. You are in the bottom two. This is your chance to fight for your place in the Lip Sync for Your Life.',
+        LOW: 'Your overall result fell below most of the cast. You are safe from elimination, but the judges need a more complete showing next week.',
+        BTM2: s.options.season === 'Lipsync For Your Legacy' ? 'Your combined challenge and runway result left you vulnerable. You are up for elimination, and the winner of the Lip Sync for the Win will decide your fate.' : 'Your combined result placed you in the bottom two. This is your chance to fight for your place in the Lip Sync for Your Life.',
         GUEST: 'Thank you for bringing your energy back to the stage. This encore appearance is not scored toward your track record.',
       };
       const labels = { WIN: 'WIN', TOP2: 'TOP 2', HIGH: 'HIGH', SAFE: 'SAFE', LOW: 'LOW', BTM2: 'BOTTOM 2', GUEST: 'ENCORE GUEST' };

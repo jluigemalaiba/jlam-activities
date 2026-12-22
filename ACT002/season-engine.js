@@ -1144,6 +1144,57 @@
     lipstick.loserChoice = choices.sort((a, b) => b.score - a.score)[0].id;
     return lipstick;
   }
+  const CRITIQUE_FOCUS = {
+    girlgroup: { focus: 'musicality and group chemistry', strength: 'Your musicality, choreography, and connection with the group came together.', refinement: 'Make the transitions cleaner and keep your energy consistent.', weakness: 'Uneven timing and energy kept the group performance from feeling cohesive.' },
+    snatch: { focus: 'character and comic timing', strength: 'The character was clear, the timing was sharp, and the jokes landed.', refinement: 'Make the character more specific and give the punchlines more room to land.', weakness: 'The character lost definition, and the jokes struggled to land.' },
+    rusical: { focus: 'character work and stage presence', strength: 'Your character choices and stage presence carried the number.', refinement: 'Keep the character clear through the movement and transitions.', weakness: 'The character and movement did not come together cleanly.' },
+    design: { focus: 'construction and styling', strength: 'The construction supported your idea, and the styling gave it a clear point of view.', refinement: 'Refine the fit and finish so the details support the silhouette.', weakness: 'The construction and finish kept the design from looking resolved.' },
+    acting: { focus: 'character and scene work', strength: 'Your character felt specific, and your choices worked with the scene.', refinement: 'Stay in character between lines and make your reactions more deliberate.', weakness: 'The character and reactions were inconsistent, which weakened the scene.' },
+    advert: { focus: 'concept and delivery', strength: 'The concept was clear, and your delivery made the product memorable.', refinement: 'Keep the message focused and tighten the delivery.', weakness: 'The message became unclear, and the delivery did not sell the concept.' },
+    makeover: { focus: 'family resemblance and styling', strength: 'The family resemblance was clear, and the styling connected both looks.', refinement: 'Make the shared details more deliberate and refine the finish on both looks.', weakness: 'The connection between the looks was unclear, and the finish needed work.' },
+    dance: { focus: 'timing and choreography', strength: 'Your timing and movement made the choreography look confident.', refinement: 'Clean up the transitions and carry the same energy through every count.', weakness: 'Uneven timing and transitions made the choreography look uncertain.' },
+    talent: { focus: 'talent and presentation', strength: 'The act showed a clear skill, and you knew how to present it.', refinement: 'Tighten the pacing and give the act a stronger finish.', weakness: 'The act needed clearer structure and more control in the execution.' },
+    improv: { focus: 'improvisation and timing', strength: 'You listened, reacted, and built on the scene without losing the joke.', refinement: 'Commit to the choices and make the reactions quicker.', weakness: 'The reactions were hesitant, and the scene lost momentum.' },
+    roast: { focus: 'joke writing and delivery', strength: 'The jokes had clear setups, and your delivery let the punchlines land.', refinement: 'Tighten the setups and give the strongest jokes more room.', weakness: 'Long setups and uneven delivery kept the punchlines from landing.' },
+    lalaparuza: { focus: 'musicality and stage presence', strength: 'Your musicality and stage presence gave the performance a clear shape.', refinement: 'Make the movement more deliberate and stay connected to the music.', weakness: 'The movement and musicality did not connect consistently.' }
+  };
+  function critique(ep, id) {
+    const row = ep.scores?.find(score => score.id === id);
+    if (!row) return { performance: 'No challenge performance was scored for this appearance.', runway: 'No runway score was recorded for this appearance.', overall: '' };
+    const focus = CRITIQUE_FOCUS[ep.challenge?.id] || { focus: 'challenge delivery', strength: 'Your choices were clear, and the delivery felt controlled.', refinement: 'Make the choices more specific and refine the execution.', weakness: 'The idea needed clearer choices and more controlled execution.' };
+    const field = ep.scores.filter(score => ep.placements[score.id] !== 'GUEST');
+    const lower = field.filter(score => score.performance < row.performance).length;
+    const equal = field.filter(score => score.performance === row.performance).length;
+    const percentile = field.length > 1 ? (lower + Math.max(0, equal - 1) / 2) / (field.length - 1) : 1;
+    const strongOverall = ep.challenge?.id !== 'lalaparuza' && ['WIN', 'TOP2', 'HIGH'].includes(ep.placements[id]);
+    const weakerOverall = ['LOW', 'BTM2', 'ELIM'].includes(ep.placements[id]);
+    let performance;
+    if (row.performance >= 85) performance = `${focus.strength} It felt fully realized from start to finish.`;
+    else if (row.performance >= 70) performance = `${focus.strength} A little more detail would make it even sharper.`;
+    else if (strongOverall && percentile >= .6) performance = `Your work on ${focus.focus} stood out within this cast. ${focus.refinement}`;
+    else if (row.performance >= 60) performance = `Your work on ${focus.focus} gave this a solid foundation. ${focus.refinement}`;
+    else if (row.performance >= 45) performance = `There was a clear idea, but the execution was uneven. ${focus.refinement}`;
+    else performance = `${focus.weakness} ${focus.refinement}`;
+    const runway = row.runway >= 85 ? 'This is a complete look. The silhouette, styling, and finish all work together.'
+      : row.runway >= 70 ? 'The styling is confident and the look reads clearly. A few finishing details could be cleaner.'
+      : row.runway >= 50 ? 'The look is coherent, though the styling and finish could go further.'
+      : 'The silhouette and finish need work. The look does not feel fully resolved.';
+    let overall = '';
+    if (ep.challenge?.id !== 'lalaparuza') {
+      if (ep.placements[id] === 'GUEST') overall = 'This encore receives feedback only; it does not add PPE points or stars.';
+      else if (strongOverall && row.performance >= 60 && row.runway < 50) overall = 'Your challenge work carried the stronger part of the package and outweighed the weaker runway in the combined result.';
+      else if (strongOverall && row.performance < 60 && row.runway >= 70) overall = 'Your runway lifted your combined result, while the challenge performance still has room to grow.';
+      else if (strongOverall && row.performance < 70 && row.runway < 70) overall = 'There is still room to polish this package, but your combined showing held up strongly within this cast.';
+      else if (strongOverall) overall = 'Taken together, your challenge and runway were among the stronger overall showings tonight.';
+      else if (weakerOverall && row.performance >= 70 && row.runway < 50) overall = 'Your runway lowered the combined result despite the stronger challenge work.';
+      else if (weakerOverall && row.runway >= 70 && row.performance < 60) overall = 'The runway was the stronger part of the presentation, but the challenge carries more weight in the combined result.';
+      else if (weakerOverall && row.performance >= 60 && row.runway >= 50) overall = 'There were strengths here, but other queens delivered stronger combined showings tonight.';
+      else if (weakerOverall) overall = 'The gaps in the challenge and runway added up in your combined result.';
+      else overall = 'There were clear strengths, with room to bring the challenge and runway together more consistently.';
+      if (ep.challenge?.id === 'girlgroup' && row.total - (row.performance * .8 + row.runway * .2) > 1) overall += " Your team's stronger group result also contributed to your overall standing.";
+    }
+    return { performance, runway, overall };
+  }
   function ensureCritiqueOrder(s, ep) {
     const valid = Array.isArray(ep.critiqueOrder) && ep.critiqueOrder.length === ep.participants.length && new Set(ep.critiqueOrder).size === ep.participants.length && ep.critiqueOrder.every(id => ep.participants.includes(id));
     if (!valid) {
@@ -1263,7 +1314,7 @@
     return ep;
   }
   function coreNotes(s) { return CHALLENGES.filter(c => c.core && !s.coreDone.includes(c.id)).map(c => `${c.label}: not scheduled because no eligible round remained (${c.min}${c.max ? '-' + c.max : '+'} queens required).`); }
-  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, ensureFinaleJudging, trackPlacement, tournamentMatches, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnEligible, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
+  const api = { FORMATS, normalizeOptions, optionAllowed, PPE, SONGS, CHALLENGES, CHALLENGE_ASSIGNMENTS, assignmentPool, eligibleChallenges, MINI_CHALLENGES, RUNWAYS, UNTUCKED_LINES, CONFESSIONAL_LINES, ensureDialogue, ensureFinaleJudging, trackPlacement, tournamentMatches, starAward, ensureStarAwards, ensureLipstickChoices, ensureCritiqueOrder, critique, girlGroupTeams, RELATIONSHIPS, relationshipType, setRelationship, clearRelationships, randomizeRelationships, createSeason, prepareEpisode, completeEpisode, returnEligible, returnCandidates, chooseReturn, ppe, wins, relationship, queen, coreNotes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else scope.DRSeason = api;
 })(typeof window !== 'undefined' ? window : globalThis);
