@@ -2989,6 +2989,105 @@
     border-color: #bc7b9b;
 }
 
+.sim-track-summary-toolbar {
+    margin-bottom: 18px;
+}
+
+.sim-track-summary-toolbar .sim-track-download {
+    min-height: 48px;
+    padding: 13px 20px;
+    font-size: .84rem !important;
+    flex: 0 1 auto;
+}
+
+.sim-track-export-target>*+* {
+    margin-top: 18px;
+}
+
+.sim-app.sim-track-export {
+    position: fixed;
+    top: 0;
+    left: -100000px;
+    display: block;
+    box-sizing: border-box;
+    height: auto;
+    padding: 32px;
+    border: 1px solid var(--sim-border);
+    border-radius: 22px;
+    background: var(--sim-bg);
+    pointer-events: none;
+}
+
+.sim-track-export,
+.sim-track-export * {
+    animation: none !important;
+    transition: none !important;
+}
+
+.sim-track-export-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    margin-bottom: 26px;
+    padding: 4px 2px 24px;
+    border-bottom: 1px solid var(--sim-border);
+}
+
+.sim-track-export-header h1 {
+    margin: 10px 0;
+    color: var(--c3);
+    font-family: var(--display);
+    font-style: var(--display-style);
+    font-weight: var(--display-weight);
+    font-size: 36px;
+    line-height: 1.3;
+}
+
+.sim-track-export-header p {
+    color: var(--sim-muted);
+    font-size: 15px;
+}
+
+.sim-track-export-stats {
+    display: flex;
+    gap: 26px;
+    color: var(--sim-muted);
+    font-size: 14px;
+}
+
+.sim-track-export-stats strong {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--c3);
+    font: 700 28px 'DM Mono', monospace;
+}
+
+.sim-track-export .sim-table-scroll {
+    overflow: hidden;
+    max-width: none;
+}
+
+.sim-track-export .sim-rank-column {
+    position: static;
+    left: auto;
+}
+
+.sim-track-export-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--sim-border);
+    color: var(--sim-muted);
+    font-size: 13px;
+}
+
+.sim-track-export-footer strong {
+    color: #fff;
+}
+
 .sim-summary-awards {
     display: flex;
     justify-content: center;
