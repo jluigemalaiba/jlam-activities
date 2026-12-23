@@ -13,6 +13,7 @@
     doubleShantay: ["None", "Double Shantay"],
     doubleSashay: ["None", "Double Sashay"],
   };
+  const RETURN_LALAPARUZA_TITLE = "LaLaPaRuZa: The Last Bira!";
   function optionAllowed(season, key, value, castSize) {
     if (!FORMATS[key]?.includes(value)) return false;
     if (season === "All Winners" && key === "premiere" && value.includes("Non-Elimination"))
@@ -702,6 +703,8 @@
     return ep.tournament;
   }
   function ensureTournament(s, ep) {
+    if (ep.kind === "return" && ep.method === "LaLaPaRuZa") ep.title = RETURN_LALAPARUZA_TITLE;
+    ensureReturnSwap(s, ep);
     if (ep.tournament) return ep.tournament;
     const returning = ep.kind === "return" && ep.method === "LaLaPaRuZa";
     if (!returning && !(ep.kind === "competition" && ep.challenge?.id === "lalaparuza"))
@@ -1225,6 +1228,9 @@
             !s.coreDone.includes("girlgroup"))) &&
         (c.id !== "lalaparuza" ||
           (s.options.season === "Regular" &&
+            !s.episodes.some(
+              (episode) => episode.kind === "competition" && episode.challenge?.id === "lalaparuza",
+            ) &&
             !(
               s.options.premiere.includes("Non-Elimination") &&
               s.competitionCount < (s.groups.length === 2 ? 2 : 1)
@@ -1652,6 +1658,30 @@
       (id) => known.has(id) && !s.active.includes(id),
     );
   }
+  function ensureReturnSwap(s, ep) {
+    if (ep.kind !== "return" || ep.method !== "LaLaPaRuZa" || ep.completed || !ep.returnWinner)
+      return null;
+    if (ep.returnSwap) return ep.returnSwap;
+    const participants = new Set(ep.returnEntrants || ep.tournament?.rounds[0]?.entrants || []);
+    const candidates = ep.activeBefore.filter(
+      (id) => s.active.includes(id) && !participants.has(id),
+    );
+    if (!candidates.length) return null;
+    const selection = {
+      rng: ((s.seed >>> 0) ^ Math.imul(ep.number, 2246822519) ^ 0x4f1bbcdc) >>> 0 || 1234567,
+    };
+    const choice = candidates
+      .map((id) => ({
+        id,
+        preference:
+          -relationship(s, ep.returnWinner, id) * 0.65 + ppe(s, id) * 7 + random(selection) * 35,
+      }))
+      .sort((a, b) => b.preference - a.preference)[0].id;
+    ep.returnSwap = { chooser: ep.returnWinner, candidates, choice, phase: "intro" };
+    ep.eliminated = [choice];
+    ep.placements[choice] = "ELIM";
+    return ep.returnSwap;
+  }
   function prepareReturn(s) {
     const ep = makeEpisode(
       s,
@@ -1684,9 +1714,13 @@
       );
       ep.returnWinner = shuffle(s, ep.candidates).sort((a, b) => counts[b] - counts[a])[0];
     } else {
-      ep.title = s.queens.length >= 8 ? "The Comeback Crown" : "The Comeback Showcase";
+      ep.title = RETURN_LALAPARUZA_TITLE;
+      ep.returnRulesVersion = 2;
       ep.returnMode = s.queens.length >= 8 ? "bracket" : "showdown";
-      const defenders = shuffle(s, s.active).slice(0, Math.max(0, 8 - ep.candidates.length));
+      const defenders = shuffle(s, s.active).slice(
+        0,
+        Math.min(Math.max(0, 8 - ep.candidates.length), s.active.length - 1),
+      );
       ep.returnEntrants = shuffle(
         s,
         ep.returnMode === "bracket" ? [...ep.candidates, ...defenders] : ep.candidates,
@@ -1706,6 +1740,7 @@
         ep.returnWinner = ep.candidates.includes(winner) ? winner : null;
         ep.defendingWinner = ep.returnWinner ? null : winner;
       }
+      ensureReturnSwap(s, ep);
     }
     return ep;
   }
@@ -1934,13 +1969,24 @@
           label: `WIN ${ordinal(bye.round)} RND`,
           note: "Advanced With A Bye",
         };
-      if (returning && ep.returnWinner === id) return { status: "WIN/RTRN" };
-      if (returning && ep.defendingWinner === id) return { status: "WIN" };
+      if (returning && ep.returnWinner === id)
+        return {
+          status: "WIN/RTRN",
+          note: "Won The Comeback; This Special Episode Does Not Affect PPE",
+        };
+      if (returning && ep.defendingWinner === id)
+        return {
+          status: "WIN",
+          note: "Defended Her Place; This Special Episode Does Not Affect PPE",
+        };
       if (last) {
         if (returning && last.match.losers.includes(id))
           return {
             status: "LOST-RND",
             label: last.final ? "Lost Final RND" : `Lost ${ordinal(last.round)} RND`,
+            note: ep.candidates.includes(id)
+              ? "The Comeback Ends Here; PPE Unchanged"
+              : "Lost This Match But Remains In The Race; PPE Unchanged",
           };
         if (challenge) {
           if (ep.eliminated.includes(id)) return { status: "ELIM" };
@@ -2322,6 +2368,7 @@
     ensureFinaleJudging(s, ep);
     ensureStarAwards(s, ep);
     if (ep.kind === "return") {
+      ensureReturnSwap(s, ep);
       s.returnDone = true;
       if (ep.returnWinner) {
         ep.returned = [ep.returnWinner];
@@ -2390,6 +2437,7 @@
   }
   const api = {
     FORMATS,
+    RETURN_LALAPARUZA_TITLE,
     normalizeOptions,
     optionAllowed,
     PPE,
@@ -2407,6 +2455,7 @@
     trackPlacement,
     tournamentMatches,
     ensureTournament,
+    ensureReturnSwap,
     starAward,
     ensureStarAwards,
     ensureLipstickChoices,

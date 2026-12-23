@@ -13,6 +13,7 @@
     tournament: "LaLaPaRuZa",
     lipstick: "Lipstick Reveal",
     returnReveal: "The Comeback",
+    returnSwap: "The Spot Swap",
     outcome: "Results",
     track: "Track Record",
     return: "Return",
@@ -282,6 +283,10 @@
             crypto.getRandomValues(new Uint32Array(1))[0],
           );
     s.options = E.normalizeOptions(s.options, s.queens.length);
+    for (const episode of s.episodes) {
+      if (episode.kind === "return" && episode.method === "LaLaPaRuZa")
+        episode.title = E.RETURN_LALAPARUZA_TITLE;
+    }
     if (s.current) E.ensureTournament(s, s.current);
     if (s.current?.kind === "return" && !s.current.completed && !E.returnEligible(s)) {
       const nextEpisode = E.prepareEpisode(s);
@@ -299,6 +304,7 @@
       s.current?.tournament &&
       !s.current.completed &&
       s.uiStep !== "relationships" &&
+      s.uiStep !== "returnSwap" &&
       !steps(s.current).includes(s.uiStep)
     )
       s.uiStep = "tournament";
@@ -894,6 +900,10 @@
     }
     function revealMarkup(match, phase, ep) {
       if (phase === "winner-exit") return "";
+      if (match.outcome === "double-shantay" || match.outcome === "double-sashay") {
+        const stay = match.outcome === "double-shantay";
+        return `<div class="sim-lipsync-reveal ${stay ? "is-winner" : "is-loser"}"><h3>${stay ? "Double Shantay!" : "Double Sashay!"}</h3><p>${match.participants.map(name).join(" &amp; ")}, ${stay ? "Shantay, You Both Stay!" : "Sashay Away."}</p><strong class="sim-lipsync-twist">${stay ? "No Queen Is Eliminated." : "Both Queens Leave The Competition."}</strong></div>`;
+      }
       if (phase === "crown-intro")
         return '<div class="sim-crown-announcement"><h3>The Winner of Drag Race Philippines...</h3></div>';
       if (phase === "superstar")
@@ -902,6 +912,28 @@
         finale = ep.kind === "finale",
         crown = isCrownMatch(match, ep);
       const ids = winning ? match.winners : match.losers;
+      if (ep.tournament?.mode === "return") {
+        const final = match.isTournamentFinal;
+        const title = winning
+          ? `Condragulations, ${ids.map(name).join(" &amp; ")}!`
+          : "Your Tournament Run Ends Here";
+        const results = ids
+          .map((id) => {
+            const eliminated = ep.candidates.includes(id);
+            const message = winning
+              ? final
+                ? eliminated
+                  ? "You Have Won The Comeback!"
+                  : "Your Place Is Secured. No Eliminated Queen Returns."
+                : "You're Moving On To The Next Round!"
+              : eliminated
+                ? "Your Comeback Ends Here."
+                : "You're Safe To Slay Another Day! You Remain In The Race.";
+            return `<p class="sim-return-match-message"><strong>${name(id)}</strong><span>${message}</span></p>`;
+          })
+          .join("");
+        return `<div class="sim-lipsync-reveal ${winning ? "is-winner" : "is-loser"}"><h3>${title}</h3>${results}</div>`;
+      }
       const title = winning
         ? `Condragulations, ${ids.map(name).join(" &amp; ")}!`
         : `${ids.map(name).join(" &amp; ")},`;
@@ -1136,7 +1168,12 @@
       else schedule(timings[playback.phase] || 8000);
     }
     function tournamentState(ep) {
-      ep.tournamentUI ||= { phase: "songs", round: 0, selection: 0, chosenSongs: [] };
+      ep.tournamentUI ||= {
+        phase: ep.tournament.mode === "return" ? "entrants" : "songs",
+        round: 0,
+        selection: 0,
+        chosenSongs: [],
+      };
       return ep.tournamentUI;
     }
     function tournamentSongPool(ep) {
@@ -1151,6 +1188,31 @@
     }
     function tournamentAction(action, text) {
       return `<div class="sim-tournament-actions"><button type="button" class="sim-primary" data-tournament-action="${action}">${text}${icon("play", "icon-sm")}</button></div>`;
+    }
+    function returnRoundExits(ep, round) {
+      const defenders = round.losers.filter((id) => !ep.candidates.includes(id));
+      const eliminated = round.losers.filter((id) => ep.candidates.includes(id));
+      return (
+        (defenders.length
+          ? `<section class="sim-panel"><span class="sim-eyebrow">Out Of The Tournament, Still In The Race</span><h3>Safe To Slay Another Day</h3>${tournamentRoster(defenders)}</section>`
+          : "") +
+        (eliminated.length
+          ? `<section class="sim-panel"><span class="sim-eyebrow">Eliminated Contenders</span><h3>The Comeback Ends Here</h3>${tournamentRoster(eliminated)}</section>`
+          : "")
+      );
+    }
+    function returnEntrantsPage(ep) {
+      const defenders = ep.defenders || [];
+      const waiting = ep.activeBefore.filter((id) => !ep.returnEntrants.includes(id));
+      return (
+        pageTitle(
+          `EPISODE ${ep.number} / MEET THE TOURNAMENT CAST`,
+          E.RETURN_LALAPARUZA_TITLE,
+          "The eliminated queens are back. One tournament can change who stays in the race.",
+        ) +
+        `<div class="sim-return-introduction"><section class="sim-panel sim-return-rules"><h3>A Comeback Has A Price</h3><p>${waiting.length ? "If an eliminated queen wins, she chooses a non-competing active queen to replace." : "An eliminated winner earns a place back in the race."} If a defender wins, nobody returns. A defender who loses a match stays in the race.</p></section><section class="sim-return-entrants-group"><header class="sim-panel"><span class="sim-eyebrow">Fighting For A Second Chance</span><h3>The Eliminated Queens</h3><p>Win the tournament to earn a place in the race. Lose a match, and the comeback ends.</p></header>${returnCandidateCards(ep)}</section>${defenders.length ? `<section class="sim-return-entrants-group"><header class="sim-panel"><span class="sim-eyebrow">Selected From The Active Cast</span><h3>The Defending Queens</h3><p>These queens complete the tournament field. Winning protects the active cast; losing only ends their tournament run.</p></header><div class="sim-return-candidates">${defenders.map((id) => `<article class="sim-panel sim-return-candidate"><span class="sim-return-stamp">Selected Defender</span>${face(id, "is-return-candidate")}<h3>${name(id)}</h3><span class="sim-chip">Still In The Race</span></article>`).join("")}</div></section>` : ""}${waiting.length ? `<section class="sim-panel sim-return-waiting"><span class="sim-eyebrow">Not Competing In This Tournament</span><h3>Waiting In The Werk Room</h3><p>A returning winner must choose one of these queens to replace.</p>${tournamentRoster(waiting)}</section>` : ""}</div>` +
+        tournamentAction("show-songs", "See The Song Pool")
+      );
     }
     function tournamentRecap(ep, round) {
       const returning = ep.tournament.mode === "return";
@@ -1176,7 +1238,7 @@
               ? "The winners move closer to a second chance."
               : "The winners are safe. The remaining queens must fight again.",
         ) +
-        `<div class="sim-tournament-recap"><section class="sim-panel is-winning"><span class="sim-eyebrow">${returning ? "Winners Advance" : "Safe This Round"}</span><h3>${winnerTitle}</h3>${tournamentRoster(round.winners)}${round.byes.length ? `<p class="sim-tournament-bye">${round.byes.map(name).join(", ")} Advanced With A Bye.</p>` : ""}</section><section class="sim-panel"><span class="sim-eyebrow">${round.final || returning ? "The Result" : `Next: Round ${round.number + 1}`}</span><h3>${loserTitle}</h3>${tournamentRoster(round.losers)}</section></div>` +
+        `<div class="sim-tournament-recap"><section class="sim-panel is-winning"><span class="sim-eyebrow">${returning ? (round.final ? "Tournament Winner" : "Winners Advance") : "Safe This Round"}</span><h3>${winnerTitle}</h3>${tournamentRoster(round.winners)}${round.byes.length ? `<p class="sim-tournament-bye">${round.byes.map(name).join(", ")} Advanced With A Bye.</p>` : ""}</section>${returning ? returnRoundExits(ep, round) : `<section class="sim-panel"><span class="sim-eyebrow">${round.final ? "The Result" : `Next: Round ${round.number + 1}`}</span><h3>${loserTitle}</h3>${tournamentRoster(round.losers)}</section>`}</div>` +
         tournamentAction(
           round.final ? "finish" : "next-round",
           round.final
@@ -1196,13 +1258,14 @@
       const roundLabel = round.final ? "The Ultimate Lip Sync" : `Round ${round.number}`;
       if (ui.phase === "performing") return lipSyncPage(ep);
       if (ui.phase === "recap") return tournamentRecap(ep, round);
+      if (ui.phase === "entrants") return returnEntrantsPage(ep);
       if (ui.phase === "songs") {
         return (
           pageTitle(
             `EPISODE ${ep.number} / LALAPARUZA`,
-            "LaLaPaRuZa: Todo Na Twooh!",
+            returning ? E.RETURN_LALAPARUZA_TITLE : "LaLaPaRuZa: Todo Na Twooh!",
             returning
-              ? "Win your lip sync to move on. The last queen standing earns the comeback."
+              ? "Winners advance. An eliminated winner claims a spot; a defending winner keeps the race unchanged."
               : "Win your lip sync to stay safe. Lose, and you will have to fight again.",
           ) +
           `<section class="sim-panel sim-tournament-brief"><div><span class="sim-eyebrow">The Song Pool</span><h3>${tournament.pool.length} Songs. No Repeats.</h3><p>The wheel picks a queen. She chooses her opponent, and her opponent chooses the song. Once a song is chosen, it leaves the pool.</p></div><span class="sim-chip">${tournament.rounds[0].entrants.length} Queens</span></section>` +
@@ -1272,7 +1335,8 @@
         button.addEventListener("click", () => {
           if (s.uiStep !== "tournament" || historyIndex !== null) return;
           const action = button.dataset.tournamentAction;
-          if (action === "start") ui.phase = "draw";
+          if (action === "show-songs") ui.phase = "songs";
+          else if (action === "start") ui.phase = "draw";
           else if (action === "spin") ui.phase = "spinning";
           else if (action === "opponent") ui.phase = "song";
           else if (action === "song") {
@@ -1361,7 +1425,7 @@
               ep.soloReturn
                 ? "One Queen. One Last Chance."
                 : "Win the Stage. Win Another Entrance.",
-              ep.returnMode === "showdown" ? "The Comeback Showcase" : "The Return LaLaPaRuZa",
+              E.RETURN_LALAPARUZA_TITLE,
             ];
       const stages = choice
         ? ["Meet the Queens", "Make Your Choice", "Reveal the Returnee"]
@@ -1407,13 +1471,68 @@
         () => {
           if (disposed || s.uiStep !== "returnReveal" || historyIndex !== null) return;
           if (revealed) {
-            E.completeEpisode(s);
-            s.uiStep = "outcome";
+            if (ep.returnSwap) s.uiStep = "returnSwap";
+            else {
+              E.completeEpisode(s);
+              s.uiStep = "outcome";
+            }
           } else ep.returnRevealPhase = "revealed";
           persist();
           render();
         },
         revealed ? 4200 : 2800,
+      );
+      shell.disposeAward = () => {
+        disposed = true;
+        clearTimeout(timer);
+      };
+    }
+    function returnSwapCards(ep) {
+      const swap = ep.returnSwap;
+      return `<div class="sim-return-swap-cards"><article class="sim-panel is-returning"><span class="sim-eyebrow">Back In The Race</span>${face(swap.chooser, "is-large")}<h3>${name(swap.chooser)}</h3>${badge("WIN/RTRN")}</article><article class="sim-panel is-replaced"><span class="sim-eyebrow">Her Spot Goes To The Returning Queen</span>${face(swap.choice, "is-large")}<h3>${name(swap.choice)}</h3>${badge("ELIM")}<p>It's Not Your Time Yet. Sashay Away.</p></article></div>`;
+    }
+    function returnSwapPage(ep) {
+      const swap = ep.returnSwap;
+      if (swap.phase === "decision")
+        return `<section class="sim-panel sim-award-announcement" aria-live="polite" aria-atomic="true"><span class="sim-eyebrow">${name(swap.chooser)} Has Made Her Choice</span><h2>The Queen Leaving The Race Is...</h2></section>`;
+      if (swap.phase === "revealed")
+        return (
+          pageTitle(`EPISODE ${ep.number} / THE SPOT SWAP`, "One Queen In. One Queen Out.") +
+          returnSwapCards(ep)
+        );
+      return (
+        pageTitle(
+          `EPISODE ${ep.number} / THE RETURNING QUEEN'S CHOICE`,
+          "A Comeback Has A Price",
+          `${q(swap.chooser).name} must choose an active queen who did not compete in the tournament. The chosen queen leaves; the returning winner takes her spot.`,
+        ) +
+        `<section class="sim-panel sim-return-swap-picker"><span class="sim-eyebrow">The Decision Belongs To</span>${identity(swap.chooser, "Tournament Winner")}</section><section class="sim-panel sim-return-waiting"><span class="sim-eyebrow">Did Not Compete In The Tournament</span><h3>The Queens She Can Replace</h3>${tournamentRoster(swap.candidates)}</section><div class="sim-tournament-actions"><button type="button" class="sim-primary" data-return-swap-reveal>Reveal Her Choice ${icon("play", "icon-sm")}</button></div>`
+      );
+    }
+    function bindReturnSwap(ep) {
+      const swap = ep.returnSwap;
+      const button = content.querySelector("[data-return-swap-reveal]");
+      if (button) {
+        button.addEventListener("click", () => {
+          if (s.uiStep !== "returnSwap" || swap.phase !== "intro") return;
+          swap.phase = "decision";
+          persist();
+          render();
+        });
+        return;
+      }
+      let disposed = false;
+      const timer = setTimeout(
+        () => {
+          if (disposed || s.uiStep !== "returnSwap" || historyIndex !== null) return;
+          if (swap.phase === "revealed") {
+            E.completeEpisode(s);
+            s.uiStep = "outcome";
+          } else swap.phase = "revealed";
+          persist();
+          render();
+        },
+        swap.phase === "revealed" ? 4500 : 2600,
       );
       shell.disposeAward = () => {
         disposed = true;
@@ -1678,6 +1797,14 @@
       return `<td title="${esc(ep.title)}${placement.note ? ` / ${esc(placement.note)}` : ""}${blocked ? " / Blocked This Episode" : ""}${earned ? ` / Earned ${earned} ${earned === 1 ? "Star" : "Stars"}` : ""}">${status ? badge(status, blocked, placement.label) : '<span class="sim-dash">&mdash;</span>'}${starRound && earned ? `<small class="sim-star">+${earned} ${earned === 1 ? "Star" : "Stars"}</small>` : ""}</td>`;
     }
     function outcomePage(ep) {
+      if (ep.returnSwap)
+        return (
+          pageTitle(
+            `EPISODE ${ep.number} / THE COMEBACK RESULTS`,
+            "The Race Has A New Face",
+            "One queen returns. One queen leaves. Their challenge PPE stays unchanged.",
+          ) + returnSwapCards(ep)
+        );
       if (ep.kind === "return")
         return (
           pageTitle(
@@ -1700,15 +1827,27 @@
           legendaryBlock(ep)
         );
       const winner = ep.participants.find((id) => ep.placements[id] === "WIN");
+      const savedQueens =
+        ep.lipSyncs.find((match) => match.outcome === "double-shantay")?.participants || [];
+      const twistTitle =
+        ep.twist === "Double shantay"
+          ? "Double Shantay!"
+          : ep.twist === "Double sashay"
+            ? "Double Sashay!"
+            : ep.twist;
       return (
         pageTitle(
           `EPISODE ${ep.number} / RESULTS`,
-          ep.twist || (ep.eliminated.length ? "Shantay, you stay." : "Nobody is going home."),
-          ep.lipstick
-            ? `${q(ep.lipstick.chooser).name} has chosen ${q(ep.lipstick.choice).name}'s lipstick.`
-            : ep.note || "Another week in the competition.",
+          twistTitle || (ep.eliminated.length ? "Shantay, you stay." : "Nobody is going home."),
+          savedQueens.length
+            ? "Both queens stay in the competition. Nobody is eliminated this week."
+            : ep.twist === "Double sashay"
+              ? "Both bottom queens have been eliminated from the competition."
+              : ep.lipstick
+                ? `${q(ep.lipstick.chooser).name} has chosen ${q(ep.lipstick.choice).name}'s lipstick.`
+                : ep.note || "Another week in the competition.",
         ) +
-        `<div class="sim-outcome-grid">${winner ? `<article class="sim-panel is-winning">${face(winner, "is-large")}<span class="sim-eyebrow">CHALLENGE WINNER</span><h3>${name(winner)}</h3>${badge("WIN")}</article>` : ""}${ep.eliminated.map((id) => `<article class="sim-panel">${face(id, "is-large")}<span class="sim-eyebrow">SASHAY AWAY</span><h3>${name(id)}</h3>${badge("ELIM")}</article>`).join("")}</div>`
+        `<div class="sim-outcome-grid">${winner ? `<article class="sim-panel is-winning">${face(winner, "is-large")}<span class="sim-eyebrow">CHALLENGE WINNER</span><h3>${name(winner)}</h3>${badge("WIN")}</article>` : ""}${savedQueens.map((id) => `<article class="sim-panel">${face(id, "is-large")}<span class="sim-eyebrow">Shantay, You Stay</span><h3>${name(id)}</h3>${badge("BTM2")}</article>`).join("")}${ep.eliminated.map((id) => `<article class="sim-panel">${face(id, "is-large")}<span class="sim-eyebrow">SASHAY AWAY</span><h3>${name(id)}</h3>${badge("ELIM")}</article>`).join("")}</div>`
       );
     }
     function winnerAward(winner, runnerUp) {
@@ -1975,9 +2114,18 @@
       const order = trackRecordOrder(s, ranks);
       return `<div class="sim-table-scroll" tabindex="0" aria-label="Season's Track Record; scroll horizontally"><table class="sim-track${s.options.season === "All Winners" ? " is-all-winners" : ""}"><caption>Season's track record and points per episode</caption><thead><tr><th scope="col" class="sim-rank-column">Rank</th><th scope="col" class="sim-queen-column text-center">Queen</th>${s.episodes.map((ep, i) => `<th scope="col" class="sim-episode-column"><button type="button" data-history="${i}" title="${esc(ep.title)}"><span>EP ${ep.number}</span><small>${esc(ep.title)}</small></button></th>`).join("")}<th scope="col">PPE</th>${s.options.season === "All Winners" ? '<th scope="col">Stars</th>' : ""}</tr></thead><tbody>${order.map((id) => `<tr><td class="sim-rank-column"><span class="sim-rank ${ranks[id] ? "" : "is-pending"}">${rankLabel(ranks[id], ranks)}</span></td><th scope="row" class="sim-queen-column">${identity(id)}</th>${s.episodes.map((ep) => trackCell(ep, id)).join("")}<td class="sim-ppe">${E.ppe(s, id).toFixed(2)}</td>${s.options.season === "All Winners" ? `<td class="sim-ppe">${s.stars[id]}</td>` : ""}</tr>`).join("")}</tbody></table></div>${trackLegend()}`;
     }
+    function lipSyncLoss(ep, id) {
+      if (ep.kind !== "return" || ep.method !== "LaLaPaRuZa") return identity(id, "");
+      return `<div class="sim-return-history-loss">${identity(id, "")}<small>${ep.candidates.includes(id) ? "Comeback Ended" : "Lost The Match, Stayed In The Race"}</small></div>`;
+    }
+    function returnSwapHistoryTable() {
+      const episodes = s.episodes.filter((episode) => episode.returnSwap);
+      if (!episodes.length) return "";
+      return `<section class="sim-return-swap-history"><h3 class="sim-section-title">The Comeback Swap</h3><div class="sim-table-scroll table-responsive" tabindex="0" aria-label="Returning queens and the active queens they replaced"><table class="sim-lipstick-table"><caption class="visually-hidden">Comeback winners and the queens whose places they took</caption><thead><tr><th scope="col">Episode</th><th scope="col">Returning Queen</th><th scope="col">Eliminated Queen</th></tr></thead><tbody>${episodes.map((episode) => `<tr><th scope="row">EP ${episode.number}</th><td>${identity(episode.returnSwap.chooser, "WIN/RTRN")}</td><td>${identity(episode.returnSwap.choice, "Replaced In The Comeback")}</td></tr>`).join("")}</tbody></table></div></section>`;
+    }
     function lipSyncHistoryTable() {
       const rows = s.episodes.flatMap((ep) => ep.lipSyncs.map((match) => ({ ep, match })));
-      return `<div class="sim-table-scroll sim-lipsync-history table-responsive" tabindex="0" aria-label="Every Lip Sync"><table class="sim-lipsync-table"><caption class="visually-hidden">Every lip sync, song, performer, winner, and losing queen</caption><thead><tr><th scope="col">Episode</th><th scope="col">Song</th><th scope="col">Lip Sync</th><th scope="col">Queens</th><th scope="col">Winner</th><th scope="col">Lost</th></tr></thead><tbody>${rows.map(({ ep, match }) => `<tr><th scope="row"><span class="sim-episode-number">EP ${ep.number}</span></th><td><strong>${esc(match.song.title)}</strong><span class="sim-history-artist">${esc(match.song.artist)}</span><small>Used in ${esc(match.song.source)}</small></td><td><span class="sim-history-type">${esc(match.type.replace(/\bfor\b/g, "For").replace(/\bthe\b/g, "The"))}</span>${match.outcome === "double-shantay" ? "<small>Double Shantay</small>" : match.outcome === "double-sashay" ? "<small>Double Sashay</small>" : ""}</td><td><div class="sim-history-queens">${match.participants.map((id) => identity(id, "")).join("")}</div></td><td class="sim-history-winning">${match.winners.length ? match.winners.map((id) => identity(id, "")).join("") : "<span>No Winner</span>"}</td><td>${match.losers.length ? match.losers.map((id) => identity(id, "")).join("") : "<span>Both Queens Stay</span>"}</td></tr>`).join("")}</tbody></table></div>`;
+      return `<div class="sim-table-scroll sim-lipsync-history table-responsive" tabindex="0" aria-label="Every Lip Sync"><table class="sim-lipsync-table"><caption class="visually-hidden">Every lip sync, song, performer, winner, and losing queen</caption><thead><tr><th scope="col">Episode</th><th scope="col">Song</th><th scope="col">Lip Sync</th><th scope="col">Queens</th><th scope="col">Winner</th><th scope="col">Lost</th></tr></thead><tbody>${rows.map(({ ep, match }) => `<tr><th scope="row"><span class="sim-episode-number">EP ${ep.number}</span></th><td><strong>${esc(match.song.title)}</strong><span class="sim-history-artist">${esc(match.song.artist)}</span><small>Used in ${esc(match.song.source)}</small></td><td><span class="sim-history-type">${esc(match.type.replace(/\bfor\b/g, "For").replace(/\bthe\b/g, "The"))}</span>${match.outcome === "double-shantay" ? "<small>Double Shantay</small>" : match.outcome === "double-sashay" ? "<small>Double Sashay</small>" : ""}</td><td><div class="sim-history-queens">${match.participants.map((id) => identity(id, "")).join("")}</div></td><td class="sim-history-winning">${match.winners.length ? match.winners.map((id) => identity(id, "")).join("") : "<span>No Winner</span>"}</td><td>${match.losers.length ? match.losers.map((id) => lipSyncLoss(ep, id)).join("") : "<span>Both Queens Stay</span>"}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function lipstickHistoryTable() {
       const episodes = s.episodes.filter((ep) => ep.lipstick);
@@ -2056,7 +2204,7 @@
           })
           .join("")}</section>` +
         legendarySummary() +
-        `<section class="sim-track-summary"><header class="sim-track-summary-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3"><h3 class="sim-section-title m-0">The Full Track Record</h3><button type="button" class="sim-primary sim-track-download" data-download-track><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg>Download Track Record PNG</button></header><p class="visually-hidden" role="status" data-track-export-status></p><div class="sim-track-export-target" data-track-export-target>${trackRecord()}</div></section><h3 class="sim-section-title">Every Lip Sync</h3>${lipSyncHistoryTable()}${lipstickHistoryTable()}`
+        `<section class="sim-track-summary"><header class="sim-track-summary-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3"><h3 class="sim-section-title m-0">The Full Track Record</h3><button type="button" class="sim-primary sim-track-download" data-download-track><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg>Download Track Record PNG</button></header><p class="visually-hidden" role="status" data-track-export-status></p><div class="sim-track-export-target" data-track-export-target>${trackRecord()}</div></section><h3 class="sim-section-title">Every Lip Sync</h3>${lipSyncHistoryTable()}${lipstickHistoryTable()}${returnSwapHistoryTable()}`
       );
     }
     function trackPage(ep) {
@@ -2124,8 +2272,9 @@
       const view = historyIndex === null ? s.uiStep : "history";
       const pageEpisode = view === "history" ? s.episodes[historyIndex] : ep;
       const body = (pageViews[view] || summaryPage)(pageEpisode);
-      const path = s.uiStep === "relationships" ? ["relationships"] : steps(ep);
-      const stepIndex = path.indexOf(s.uiStep);
+      const progressStep = s.uiStep === "returnSwap" ? "returnReveal" : s.uiStep;
+      const path = progressStep === "relationships" ? ["relationships"] : steps(ep);
+      const stepIndex = path.indexOf(progressStep);
       const nextView = path[stepIndex + 1];
       let nextLabel =
         historyIndex !== null
@@ -2149,11 +2298,12 @@
         pendingAward ||
         view === "lipstick" ||
         view === "returnReveal" ||
+        view === "returnSwap" ||
         view === "tournament";
       const waiting = automatic;
       const choosing =
         s.uiStep === "return" && ep.needsChoice && !ep.candidates.includes(s.returnChoice);
-      content.innerHTML = `<div class="sim-app">${sceneMarkup(view)}<header class="sim-topbar"><div><span class="sim-eyebrow">${esc((themes.find((t) => t.id === s.theme) || currentTheme()).name)}</span><strong>${s.uiStep === "relationships" ? `Before Episode ${s.episodes.length + 1}` : s.status === "complete" ? "Season Complete" : `Episode ${ep?.number || 1}`}</strong></div></header><nav class="sim-steps" aria-label="Episode progress">${path.map((step, i) => `<span ${step === s.uiStep ? 'aria-current="step"' : ""} class="${step === s.uiStep ? "is-current" : i < stepIndex ? "is-done" : ""}"><i>${i < stepIndex ? "&#10003;" : String(i + 1).padStart(2, "0")}</i>${LABELS[step]}</span>`).join("")}</nav><main class="sim-page ${view === "summary" ? "is-summary" : ""}">${body}</main><footer class="sim-controls" ${automatic ? "hidden" : ""}><div class="w-100"><button type="button" class="sim-primary" data-sim-next ${automatic ? "hidden" : ""} ${historyIndex === null && (waiting || choosing) ? "disabled" : ""}>${nextLabel} ${icon("play", "icon-sm")}</button></div></footer></div>`;
+      content.innerHTML = `<div class="sim-app">${sceneMarkup(view)}<header class="sim-topbar"><div><span class="sim-eyebrow">${esc((themes.find((t) => t.id === s.theme) || currentTheme()).name)}</span><strong>${s.uiStep === "relationships" ? `Before Episode ${s.episodes.length + 1}` : s.status === "complete" ? "Season Complete" : `Episode ${ep?.number || 1}`}</strong></div></header><nav class="sim-steps" aria-label="Episode progress">${path.map((step, i) => `<span ${step === progressStep ? 'aria-current="step"' : ""} class="${step === progressStep ? "is-current" : i < stepIndex ? "is-done" : ""}"><i>${i < stepIndex ? "&#10003;" : String(i + 1).padStart(2, "0")}</i>${LABELS[step]}</span>`).join("")}</nav><main class="sim-page ${view === "summary" ? "is-summary" : ""}">${body}</main><footer class="sim-controls" ${automatic ? "hidden" : ""}><div class="w-100"><button type="button" class="sim-primary" data-sim-next ${automatic ? "hidden" : ""} ${historyIndex === null && (waiting || choosing) ? "disabled" : ""}>${nextLabel} ${icon("play", "icon-sm")}</button></div></footer></div>`;
       content.querySelector("[data-sim-next]").addEventListener("click", next);
 
       content.querySelector("[data-reveal-scores]")?.addEventListener("click", () => {
@@ -2179,6 +2329,7 @@
       if (pendingAward) bindCongeniality(ep);
       if (view === "lipstick") bindLipstick(ep);
       if (view === "returnReveal") bindReturnReveal(ep);
+      if (view === "returnSwap") bindReturnSwap(ep);
       const page = content.querySelector(".sim-page");
       page.scrollTop = keepScroll ? oldScroll : 0;
       if (focusTitle) page.querySelector("h2")?.focus({ preventScroll: true });
@@ -2241,7 +2392,8 @@
       }
       if (s.uiStep === "tournament") return;
       if (s.uiStep === "congeniality" && s.current.congenialityPhase !== "revealed") return;
-      if (s.uiStep === "lipstick" || s.uiStep === "returnReveal") return;
+      if (s.uiStep === "lipstick" || s.uiStep === "returnReveal" || s.uiStep === "returnSwap")
+        return;
       const ep = s.current;
       if (s.uiStep === "return" && ep.needsChoice) {
         if (!s.returnChoice) return;
@@ -2272,6 +2424,7 @@
       lipsync: lipSyncPage,
       tournament: tournamentPage,
       returnReveal: returnRevealPage,
+      returnSwap: returnSwapPage,
       lipstick: lipstickPage,
       return: returnPage,
       qualification: qualificationPage,
