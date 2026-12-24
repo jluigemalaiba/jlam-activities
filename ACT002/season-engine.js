@@ -1835,9 +1835,7 @@
       ep.placements[match.losers[0]] = "TOP2";
       for (const id of ep.ranking.slice(2, 2 + highCount)) ep.placements[id] = "HIGH";
       if (s.options.season === "All Winners") {
-        ep.blockedAtStart = s.blocked;
-        ep.starAwards = topTwo.filter((id) => id !== ep.blockedAtStart);
-        ep.deniedStar = topTwo.includes(ep.blockedAtStart) ? ep.blockedAtStart : null;
+        ensureStarAwards(s, ep);
         const targets =
           s.competitionCount + 1 < s.allWinnersRounds
             ? ep.participants.filter((id) => !topTwo.includes(id))
@@ -1852,7 +1850,7 @@
               .sort((a, b) => b.score - a.score)[0].id
           : null;
         ep.note =
-          "The top two earn a star unless blocked. An unblocked lip-sync winner earns one additional star and blocks a rival from earning stars next episode. Nobody is eliminated.";
+          "The top two earn a star unless blocked. An unblocked lip-sync winner earns one additional star. A block applies at the queen's next scored appearance. Nobody is eliminated.";
       } else if (!ep.nonElimination) {
         const bottom = ep.ranking.slice(-2);
         const chooser = match.winners[0];
@@ -2004,14 +2002,42 @@
     if (!ep.starAwards?.includes(id)) return 0;
     return ep.starAwardAmounts?.[id] ?? 1;
   }
+  function scoredQueens(ep) {
+    return new Set(ep.ranking || ep.participants.filter((id) => !ep.guestIds?.includes(id)));
+  }
+  function pendingBlockIds(s, ep) {
+    const pending = new Set();
+    const previous = s.episodes.filter(
+      (episode) => episode.kind === "competition" && episode.number < ep.number,
+    );
+    for (const episode of previous) {
+      for (const id of scoredQueens(episode)) pending.delete(id);
+      if (episode.blocked) pending.add(episode.blocked);
+    }
+    const scored = scoredQueens(ep);
+    return [...pending].filter((id) => scored.has(id));
+  }
+  function blockedQueens(s, ep) {
+    if (s.options.season !== "All Winners" || ep.kind !== "competition") return [];
+    const scored = scoredQueens(ep);
+    if (ep.blockedAtStartIds) return ep.blockedAtStartIds.filter((id) => scored.has(id));
+    if (ep.blockedAtStart !== undefined)
+      return ep.blockedAtStart && scored.has(ep.blockedAtStart) ? [ep.blockedAtStart] : [];
+    return pendingBlockIds(s, ep);
+  }
   function ensureStarAwards(s, ep) {
-    if (
-      s.options.season !== "All Winners" ||
-      ep.kind !== "competition" ||
-      ep.completed ||
-      ep.starAwardAmounts
-    )
-      return;
+    if (s.options.season !== "All Winners" || ep.kind !== "competition" || ep.completed) return;
+    if (ep.starBlockVersion !== 1) {
+      const topTwo = ep.ranking.slice(0, 2);
+      ep.blockedAtStartIds = pendingBlockIds(s, ep);
+      ep.blockedAtStart = ep.blockedAtStartIds[0] || null;
+      ep.deniedStars = topTwo.filter((id) => ep.blockedAtStartIds.includes(id));
+      ep.deniedStar = ep.deniedStars[0] || null;
+      ep.starAwards = topTwo.filter((id) => !ep.blockedAtStartIds.includes(id));
+      ep.starAwardAmounts = null;
+      ep.starBlockVersion = 1;
+    }
+    if (ep.starAwardAmounts) return;
     const winner = ep.lipSyncs.find((match) => /for the win/i.test(match.type))?.winners[0];
     ep.starAwardAmounts = Object.fromEntries(
       ep.starAwards.map((id) => [id, id === winner ? 2 : 1]),
@@ -2457,6 +2483,7 @@
     ensureTournament,
     ensureReturnSwap,
     starAward,
+    blockedQueens,
     ensureStarAwards,
     ensureLipstickChoices,
     ensureCritiqueOrder,

@@ -4076,6 +4076,14 @@
     font-size: .7rem;
 }
 
+.sim-star-history-queen>small {
+    display: block;
+    margin: 8px 0 0 52px;
+    color: var(--sim-muted);
+    font-size: .7rem;
+    line-height: 1.6;
+}
+
 .sim-star-credit {
     color: var(--c3);
 }

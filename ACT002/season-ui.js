@@ -1729,16 +1729,18 @@
         clearTimeout(timer);
       };
     }
-    function blockedQueen(ep) {
-      if (s.options.season !== "All Winners" || ep.kind !== "competition") return null;
-      if (ep.blockedAtStart !== undefined) return ep.blockedAtStart;
-      return (
-        ep.deniedStar ||
-        s.episodes
-          .filter((previous) => previous.kind === "competition" && previous.number < ep.number)
-          .at(-1)?.blocked ||
-        null
+    function deniedStars(ep) {
+      return ep.deniedStars || (ep.deniedStar ? [ep.deniedStar] : []);
+    }
+    function blockTiming(ep) {
+      const episodes = [...s.episodes];
+      if (s.current && !episodes.some((episode) => episode.number === s.current.number))
+        episodes.push(s.current);
+      const applied = episodes.find(
+        (episode) => episode.number > ep.number && E.blockedQueens(s, episode).includes(ep.blocked),
       );
+      if (applied) return `Takes Effect In Episode ${applied.number}`;
+      return ep.split ? "Takes Effect After The Premiere Merge" : "Next Scored Appearance";
     }
     function starsThrough(ep, id, includeBonus = true) {
       const episodes = s.episodes.filter((previous) => previous.number <= ep.number);
@@ -1750,7 +1752,7 @@
       const topTwo = ep.ranking.slice(0, 2);
       return `<section class="sim-legendary-awards" aria-label="Legendary Extravaganza Stars"><header class="sim-legendary-heading"><span class="sim-eyebrow">${results ? "The Stars Have Landed" : "A Star Turn"}</span><h3>Legendary Extravaganza Stars</h3></header><div class="sim-legendary-grid">${topTwo
         .map((id) => {
-          const denied = ep.deniedStar === id;
+          const denied = deniedStars(ep).includes(id);
           const earned = E.starAward(ep, id);
           const amount = results ? earned : Math.min(1, earned);
           return `<article class="sim-panel sim-star-award${denied ? " is-denied" : ""}"><span class="sim-star-emblem">${legendaryStar()}${denied ? `<i>${icon("x")}</i>` : ""}</span>${face(id, "is-star-recipient")}<span class="sim-eyebrow">${results ? (ep.placements[id] === "WIN" ? "Lip Sync Winner" : "Top Two") : "Top Two"}</span><h4>${name(id)}</h4><strong class="sim-star-grant">${amount ? `+${amount} ${amount === 1 ? "Star" : "Stars"}` : "0 Stars"}</strong>${results && amount === 2 ? '<span class="sim-star-bonus">1 Challenge Star + 1 Lip Sync Star</span>' : ""}<p>${denied ? "You made the top two, but your block prevents you from receiving a star." : amount === 2 ? "Condragulations! One star for your challenge performance, plus one for winning the lip sync." : "Condragulations! You have earned a Legendary Extravaganza Star."}</p><span class="sim-star-total">${legendaryStar()} ${starsThrough(ep, id, results)} Total ${starsThrough(ep, id, results) === 1 ? "Star" : "Stars"}</span>${denied ? '<span class="sim-block-tag">Star Blocked This Episode</span>' : ""}</article>`;
@@ -1760,7 +1762,7 @@
     function legendaryBlock(ep) {
       if (!ep.blocked) return "";
       const winner = ep.lipSyncs.find((match) => /for the win/i.test(match.type))?.winners[0];
-      return `<section class="sim-panel sim-block-announcement"><div class="sim-block-heading"><span class="sim-eyebrow">The Next Move</span><h3>The Block Is In</h3></div><div class="sim-block-pair"><div>${face(winner, "is-block-player")}<strong>${name(winner)}</strong><small>Lip Sync Winner</small></div><span class="sim-block-divider" role="img" aria-label="Blocked"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ban" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></svg></span><div>${face(ep.blocked, "is-block-player")}<strong>${name(ep.blocked)}</strong><small>Blocked Next Episode</small></div></div><p>${name(ep.blocked)} can still win next episode, but cannot receive a Legendary Extravaganza Star.</p></section>`;
+      return `<section class="sim-panel sim-block-announcement"><div class="sim-block-heading"><span class="sim-eyebrow">The Next Move</span><h3>The Block Is In</h3></div><div class="sim-block-pair"><div>${face(winner, "is-block-player")}<strong>${name(winner)}</strong><small>Lip Sync Winner</small></div><span class="sim-block-divider" role="img" aria-label="Blocked"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ban" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/></svg></span><div>${face(ep.blocked, "is-block-player")}<strong>${name(ep.blocked)}</strong><small>${blockTiming(ep)}</small></div></div><p>${ep.split ? `${name(ep.blocked)} will be blocked at her first scored appearance after the merge.` : `${name(ep.blocked)} can still win her next scored challenge, but cannot receive a Legendary Extravaganza Star.`}</p></section>`;
     }
     function legendarySummary() {
       if (s.options.season !== "All Winners") return "";
@@ -1770,7 +1772,7 @@
       );
       return `<section class="sim-legendary-summary"><header class="sim-legendary-heading"><span class="sim-eyebrow">The Season In Stars</span><h3>Legendary Extravaganza Stars</h3></header><div class="sim-star-leaderboard">${leaders
         .map((queen) => {
-          const denied = episodes.filter((ep) => ep.deniedStar === queen.id).length;
+          const denied = episodes.filter((ep) => deniedStars(ep).includes(queen.id)).length;
           const blocks = episodes.filter(
             (ep) =>
               ep.blocked &&
@@ -1782,12 +1784,26 @@
         })
         .join(
           "",
-        )}</div><div class="sim-table-scroll table-responsive" tabindex="0" aria-label="Star awards and blocks by episode"><table class="sim-star-history"><caption class="visually-hidden">Legendary Extravaganza Star awards, denied stars, and blocks by episode</caption><thead><tr><th scope="col">Episode</th><th scope="col">Star Recipients</th><th scope="col">Star Denied</th><th scope="col">Blocked Next Episode</th></tr></thead><tbody>${episodes.map((ep) => `<tr><th scope="row">EP ${ep.number}</th><td>${ep.starAwards.map((id) => `<div class="sim-star-history-queen">${identity(id, "")}<span class="sim-star-credit">+${E.starAward(ep, id)} ${E.starAward(ep, id) === 1 ? "Star" : "Stars"}</span></div>`).join("")}</td><td>${ep.deniedStar ? `<div class="sim-star-history-queen">${identity(ep.deniedStar, "")}<span class="sim-star-debit">0 Stars &middot; Blocked</span></div>` : '<span class="sim-dash">None</span>'}</td><td>${ep.blocked ? identity(ep.blocked, "") : '<span class="sim-dash">None</span>'}</td></tr>`).join("")}</tbody></table></div></section>`;
+        )}</div><div class="sim-table-scroll table-responsive" tabindex="0" aria-label="Star awards and blocks by episode"><table class="sim-star-history"><caption class="visually-hidden">Legendary Extravaganza Star awards, denied stars, and blocks by episode</caption><thead><tr><th scope="col">Episode</th><th scope="col">Star Recipients</th><th scope="col">Stars Denied</th><th scope="col">Block Target</th></tr></thead><tbody>${episodes
+        .map(
+          (ep) =>
+            `<tr><th scope="row">EP ${ep.number}</th><td>${ep.starAwards.map((id) => `<div class="sim-star-history-queen">${identity(id, "")}<span class="sim-star-credit">+${E.starAward(ep, id)} ${E.starAward(ep, id) === 1 ? "Star" : "Stars"}</span></div>`).join("")}</td><td>${
+              deniedStars(ep).length
+                ? deniedStars(ep)
+                    .map(
+                      (id) =>
+                        `<div class="sim-star-history-queen">${identity(id, "")}<span class="sim-star-debit">0 Stars &middot; Blocked</span></div>`,
+                    )
+                    .join("")
+                : '<span class="sim-dash">None</span>'
+            }</td><td>${ep.blocked ? `<div class="sim-star-history-queen">${identity(ep.blocked, "")}<small>${blockTiming(ep)}</small></div>` : '<span class="sim-dash">None</span>'}</td></tr>`,
+        )
+        .join("")}</tbody></table></div></section>`;
     }
     function trackCell(ep, id) {
       const placement = E.trackPlacement(ep, id);
       const status = placement.status;
-      const blocked = status && status !== "GUEST" && blockedQueen(ep) === id;
+      const blocked = status && status !== "GUEST" && E.blockedQueens(s, ep).includes(id);
       const earned = E.starAward(ep, id);
       const starRound =
         s.options.season === "All Winners" &&

@@ -172,7 +172,7 @@ const queenRoster = [
   },
   {
     season: 1,
-    name: "Viñas DeLuxe",
+    name: "Viñas Deluxe",
     image: "assets/Vinas Deluxe.jpg",
     hometown: "San Jose del Monte, Bulacan",
     placement: "7th",
@@ -296,7 +296,7 @@ const queenRoster = [
   },
   {
     season: 2,
-    name: "Tiny DeLuxe",
+    name: "Tiny Deluxe",
     image: "assets/Tiny Deluxe.jpg",
     hometown: "Pasig, Metro Manila",
     placement: "10th",
@@ -516,7 +516,7 @@ const queenRoster = [
   },
   {
     season: "sr1",
-    name: "Viñas DeLuxe",
+    name: "Viñas Deluxe",
     image: "assets/Vinas Deluxe SR.jpg",
     hometown: "San Jose del Monte, Bulacan",
     placement: "Runner-Up",
